@@ -6,7 +6,8 @@ import android.content.SharedPreferences;
 /** Per-game settings: apply before launch, restore afterwards. */
 final class Boost {
     private static final String[] SYSTEM_KEYS = {
-            "peak_refresh_rate", "min_refresh_rate", "screen_brightness_mode"};
+            "peak_refresh_rate", "min_refresh_rate", "screen_brightness_mode",
+            "screen_brightness", "accelerometer_rotation"};
 
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("gs", Context.MODE_PRIVATE);
@@ -22,17 +23,26 @@ final class Boost {
         for (String k : SYSTEM_KEYS) e.putString("old_" + k, Shell.run("settings get system " + k));
         e.putString("old_zen", Shell.run("settings get global zen_mode")).commit();
 
-        if (p.getBoolean(pkg + ".perf", true)) Shell.run("cmd game mode performance " + pkg);
+        setMode(pkg, p.getInt(pkg + ".mode", 2));
         int scale = p.getInt(pkg + ".scale", 100);
         if (scale < 100) Shell.run("cmd game set --downscale " + (scale / 100f) + " " + pkg);
         int hz = p.getInt(pkg + ".hz", 0);
-        if (hz > 0) {
-            Shell.run("settings put system peak_refresh_rate " + hz + ".0");
-            Shell.run("settings put system min_refresh_rate " + hz + ".0");
-        }
+        if (hz > 0) setRate(hz);
         if (p.getBoolean(pkg + ".dnd", true)) Shell.run("cmd notification set_dnd priority");
         if (p.getBoolean(pkg + ".bright", false)) Shell.run("settings put system screen_brightness_mode 0");
         if (p.getBoolean(pkg + ".kill", true)) Shell.run("am kill-all");
+    }
+
+    static final String[] MODES = {"battery", "standard", "performance"};
+
+    static void setMode(String pkg, int mode) {
+        Shell.run("cmd game mode " + MODES[mode] + " " + pkg);
+    }
+
+    /** Standard Android keys. Some phones ignore them, so the panel also requests the mode itself. */
+    static void setRate(int hz) {
+        Shell.run("settings put system peak_refresh_rate " + hz + ".0");
+        Shell.run("settings put system min_refresh_rate " + hz + ".0");
     }
 
     /** Blocking. */

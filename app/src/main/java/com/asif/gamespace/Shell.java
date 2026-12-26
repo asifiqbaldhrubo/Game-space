@@ -12,6 +12,8 @@ import rikka.shizuku.Shizuku;
 final class Shell {
     static final ExecutorService BG = Executors.newCachedThreadPool();
 
+    static volatile String lastError = "";
+
     static boolean ready() {
         try {
             return Shizuku.pingBinder()
@@ -38,6 +40,7 @@ final class Shell {
             p.waitFor();
             return out.toString().trim();
         } catch (Exception e) {
+            lastError = String.valueOf(e.getCause() != null ? e.getCause() : e);
             return "";
         }
     }

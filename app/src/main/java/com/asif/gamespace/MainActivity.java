@@ -3,6 +3,7 @@ package com.asif.gamespace;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
@@ -10,6 +11,9 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.BatteryManager;
@@ -21,14 +25,15 @@ import android.provider.Settings;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
-import android.widget.CheckBox;
+import android.view.Window;
+import android.widget.Switch;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -39,7 +44,7 @@ import rikka.shizuku.Shizuku;
 public class MainActivity extends Activity {
     private static final String SHIZUKU = "moe.shizuku.privileged.api";
     private LinearLayout list;
-    private Ui.Gauge ram, temp, battery;
+    private Ui.Gauge ram, temp, battery, screen;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Shizuku.OnBinderReceivedListener arrived = () -> runOnUiThread(this::draw);
     private final Shizuku.OnBinderDeadListener died = () -> runOnUiThread(this::draw);
@@ -53,8 +58,7 @@ public class MainActivity extends Activity {
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(dp(16), dp(36), dp(16), dp(32));
         ScrollView s = new ScrollView(this);
-        s.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{Color.rgb(48, 6, 20), Ui.BG, Ui.BG}));
+        s.setBackground(backdrop());
         s.addView(list);
         setContentView(s);
         Shizuku.addBinderReceivedListenerSticky(arrived);
@@ -95,8 +99,28 @@ public class MainActivity extends Activity {
         }
     };
 
+    /** Soft colour blobs for the glass cards to sit on. */
+    private Drawable backdrop() {
+        int[][] blobs = {{94, 92, 230}, {10, 132, 255}, {191, 90, 242}};
+        float[][] at = {{0.05f, 0.05f}, {1f, 0.4f}, {0.1f, 0.95f}};
+        Drawable[] layers = new Drawable[blobs.length + 1];
+        layers[0] = new ColorDrawable(Color.rgb(9, 10, 20));
+        for (int i = 0; i < blobs.length; i++) {
+            GradientDrawable g = new GradientDrawable();
+            g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+            g.setGradientRadius(dp(300));
+            g.setGradientCenter(at[i][0], at[i][1]);
+            g.setColors(new int[]{Color.argb(150, blobs[i][0], blobs[i][1], blobs[i][2]),
+                    Color.TRANSPARENT});
+            layers[i + 1] = g;
+        }
+        return new LayerDrawable(layers);
+    }
+
     private void stats() {
         if (ram == null) return;
+        float hz = getDisplay().getRefreshRate();
+        screen.set(String.valueOf(Math.round(hz)), hz / 144f);
         ActivityManager.MemoryInfo mem = new ActivityManager.MemoryInfo();
         getSystemService(ActivityManager.class).getMemoryInfo(mem);
         float used = 1 - (float) mem.availMem / mem.totalMem;
@@ -111,34 +135,30 @@ public class MainActivity extends Activity {
 
     private void draw() {
         list.removeAllViews();
-        TextView title = Ui.text(this, "GAME SPACE", 34, Color.WHITE, true);
-        title.setShadowLayer(24, 0, 0, Ui.RED);
-        list.addView(title);
-        TextView sub = Ui.text(this, "ARMOURY  //  BOOST  //  PLAY", 12, Ui.RED, true);
-        sub.setLetterSpacing(0.25f);
-        list.addView(sub);
+        list.addView(Ui.text(this, "Game Space", 34, Color.WHITE, true));
+        list.addView(Ui.text(this, "Play smoother. Stay focused.", 14, Ui.DIM, false));
 
         LinearLayout gauges = new LinearLayout(this);
-        gauges.setBackground(new Ui.Cut(this, Ui.CARD, Ui.BG, Color.rgb(70, 30, 45)));
-        gauges.setPadding(dp(6), dp(14), dp(6), dp(10));
-        ram = new Ui.Gauge(this, "RAM USED", Ui.RED);
-        temp = new Ui.Gauge(this, "BATTERY TEMP", Color.rgb(255, 160, 0));
-        battery = new Ui.Gauge(this, "BATTERY", Ui.CYAN);
-        for (Ui.Gauge g : new Ui.Gauge[]{ram, temp, battery}) {
-            gauges.addView(g, new LinearLayout.LayoutParams(0, dp(104), 1));
+        gauges.setBackground(Ui.glass(this, 28, false));
+        gauges.setPadding(dp(8), dp(14), dp(8), dp(14));
+        screen = new Ui.Gauge(this, "Hz", Ui.MINT);
+        ram = new Ui.Gauge(this, "RAM", Ui.BLUE);
+        temp = new Ui.Gauge(this, "TEMP", Ui.ORANGE);
+        battery = new Ui.Gauge(this, "BATT", Color.rgb(191, 90, 242));
+        for (Ui.Gauge g : new Ui.Gauge[]{screen, ram, temp, battery}) {
+            gauges.addView(g, new LinearLayout.LayoutParams(0, dp(78), 1));
         }
         add(gauges, 16);
         stats();
 
         connectionCard();
         if (!Settings.canDrawOverlays(this)) {
-            add(Ui.button(this, "ALLOW FLOATING PANEL", Ui.RED, Color.rgb(140, 0, 40),
+            add(Ui.pill(this, "Allow floating panel", true,
                     v -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                             Uri.parse("package:" + getPackageName())))), 12);
         }
 
-        TextView head = Ui.text(this, "MY GAMES", 18, Color.WHITE, true);
-        add(head, 24);
+        add(Ui.text(this, "Library", 22, Color.WHITE, true), 24);
         PackageManager pm = getPackageManager();
         for (String pkg : games()) {
             try {
@@ -146,30 +166,45 @@ public class MainActivity extends Activity {
                 LinearLayout row = new LinearLayout(this);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(dp(14), dp(14), dp(14), dp(14));
-                row.setBackground(new Ui.Cut(this, Color.rgb(52, 14, 30), Ui.CARD, Ui.RED));
+                row.setBackground(Ui.glass(this, 28, false));
                 ImageView icon = new ImageView(this);
                 icon.setImageDrawable(pm.getApplicationIcon(info));
-                row.addView(icon, dp(58), dp(58));
-                TextView name = Ui.text(this, pm.getApplicationLabel(info).toString(), 18,
+                row.addView(icon, dp(56), dp(56));
+                TextView name = Ui.text(this, pm.getApplicationLabel(info).toString(), 17,
                         Color.WHITE, true);
                 name.setPadding(dp(12), 0, dp(8), 0);
                 row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-                TextView tune = Ui.button(this, "\u2699", Ui.CARD, Ui.CARD, v -> tune(pkg));
-                row.addView(tune);
-                TextView play = Ui.button(this, "PLAY", Ui.RED, Color.rgb(150, 0, 45), v -> launch(pkg));
+                row.addView(Ui.pill(this, "\u2699", false, v -> tune(pkg)));
                 LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-2, -2);
                 pp.leftMargin = dp(8);
-                row.addView(play, pp);
+                row.addView(Ui.pill(this, "Play", true, v -> launch(pkg)), pp);
                 add(row, 10);
             } catch (PackageManager.NameNotFoundException ignored) {
             }
         }
-        add(Ui.button(this, "+  ADD GAME", Ui.CARD, Ui.CARD, v -> addGame()), 16);
-        add(Ui.button(this, "STOP AND RESTORE SETTINGS", Ui.CARD, Ui.CARD, v -> {
+        add(Ui.pill(this, "+ Add game", false, v -> addGame()), 16);
+        add(Ui.pill(this, "Test Shizuku and display", false, v -> report()), 8);
+        add(Ui.pill(this, "Stop and restore settings", false, v -> {
             stopService(new Intent(this, OverlayService.class));
             Shell.BG.execute(() -> Boost.restore(getApplicationContext()));
             toast(Shell.ready() ? "Restoring settings" : "Connect Shizuku to restore settings");
         }), 8);
+    }
+
+    /** Shows what Shizuku really returns, plus this phone's refresh-rate settings. */
+    private void report() {
+        Shell.BG.execute(() -> {
+            String out = "Shizuku running: " + Shizuku.pingBinder()
+                    + "\nPermission: " + Shell.ready()
+                    + "\nShell: " + Shell.run("id -un")
+                    + "\nError: " + Shell.lastError
+                    + "\nPhone: " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
+                    + "\nModes: " + Ui.rates(getDisplay()) + " Hz\n\n"
+                    + Shell.run("for t in system global secure; do settings list $t"
+                    + " | grep -i -e refresh -e fps | sed \"s/^/$t: /\"; done");
+            runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("Report")
+                    .setMessage(out).setPositiveButton("OK", null).show());
+        });
     }
 
     private void connectionCard() {
@@ -178,17 +213,17 @@ public class MainActivity extends Activity {
         boolean ok = Shell.ready();
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(16), dp(14), dp(16), dp(14));
-        card.setBackground(new Ui.Cut(this, Ui.CARD, Ui.CARD, ok ? Ui.CYAN : Ui.RED));
-        card.addView(Ui.text(this, ok ? "\u25cf SHIZUKU CONNECTED" : "\u25cf SHIZUKU NOT CONNECTED",
-                16, ok ? Ui.CYAN : Ui.RED, true));
+        card.setPadding(dp(18), dp(14), dp(18), dp(14));
+        card.setBackground(Ui.glass(this, 28, false));
+        card.addView(Ui.text(this, ok ? "\u25cf Shizuku connected" : "\u25cf Shizuku not connected",
+                16, ok ? Ui.MINT : Ui.ORANGE, true));
         if (!ok) {
             String help = !installed ? "Step 1: install the Shizuku app."
                     : !running ? "Step 2: open Shizuku and start it with Wireless debugging, then come back."
                     : "Step 3: allow Game Space to use Shizuku.";
             card.addView(Ui.text(this, help, 14, Ui.DIM, false));
-            String label = !installed ? "GET SHIZUKU" : !running ? "OPEN SHIZUKU" : "CONNECT";
-            TextView go = Ui.button(this, label, Ui.RED, Color.rgb(140, 0, 40), v -> connect());
+            String label = !installed ? "Get Shizuku" : !running ? "Open Shizuku" : "Connect";
+            TextView go = Ui.pill(this, label, true, v -> connect());
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
             lp.topMargin = dp(10);
             card.addView(go, lp);
@@ -245,53 +280,57 @@ public class MainActivity extends Activity {
         SharedPreferences p = Boost.prefs(this);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(20), dp(10), dp(20), dp(10));
-        box.addView(check("Performance mode", pkg + ".perf", true));
+        box.setPadding(dp(20), dp(18), dp(20), dp(18));
+        box.setBackground(Ui.glass(this, 32, true));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        Dialog sheet = new Dialog(this);
+        sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        sheet.setContentView(scroll);
+        sheet.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        sheet.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels - dp(32), -2);
+
+        box.addView(Ui.text(this, "Game profile", 22, Color.WHITE, true));
         box.addView(check("Do Not Disturb", pkg + ".dnd", true));
         box.addView(check("Close background apps", pkg + ".kill", true));
         box.addView(check("Lock brightness", pkg + ".bright", false));
 
-        List<Integer> rates = new ArrayList<>();
-        rates.add(0);
-        for (Display.Mode m : getDisplay().getSupportedModes()) {
-            int hz = Math.round(m.getRefreshRate());
-            if (!rates.contains(hz)) rates.add(hz);
+        box.addView(Ui.text(this, "Performance", 14, Ui.DIM, true));
+        box.addView(Ui.segments(this, new String[]{"Saver", "Balanced", "Boost"},
+                p.getInt(pkg + ".mode", 2), n -> p.edit().putInt(pkg + ".mode", n).apply()));
+
+        List<Integer> rates = Ui.rates(getDisplay());
+        String[] hz = new String[rates.size() + 1];
+        hz[0] = "Auto";
+        for (int i = 0; i < rates.size(); i++) hz[i + 1] = rates.get(i) + " Hz";
+        box.addView(Ui.text(this, "Refresh rate", 14, Ui.DIM, true));
+        box.addView(Ui.segments(this, hz, rates.indexOf(p.getInt(pkg + ".hz", 0)) + 1,
+                n -> p.edit().putInt(pkg + ".hz", n == 0 ? 0 : rates.get(n - 1)).apply()));
+
+        int[] scales = {60, 70, 80, 90, 100};
+        int at = Arrays.binarySearch(scales, p.getInt(pkg + ".scale", 100));
+        box.addView(Ui.text(this, "Resolution", 14, Ui.DIM, true));
+        box.addView(Ui.segments(this, new String[]{"60%", "70%", "80%", "90%", "100%"}, at,
+                n -> p.edit().putInt(pkg + ".scale", scales[n]).apply()));
+
+        box.addView(Ui.pill(this, "Done", true, v -> sheet.dismiss()));
+        box.addView(Ui.pill(this, "Remove game", false, v -> {
+            edit("removed", pkg, true);
+            edit("added", pkg, false);
+            sheet.dismiss();
+            draw();
+        }));
+        for (int i = 1; i < box.getChildCount(); i++) {
+            ((LinearLayout.LayoutParams) box.getChildAt(i).getLayoutParams()).topMargin = dp(10);
         }
-        Button hz = new Button(this);
-        hz.setText(hzLabel(p.getInt(pkg + ".hz", 0)));
-        hz.setOnClickListener(v -> {
-            int next = rates.get((rates.indexOf(p.getInt(pkg + ".hz", 0)) + 1) % rates.size());
-            p.edit().putInt(pkg + ".hz", next).apply();
-            hz.setText(hzLabel(next));
-        });
-        box.addView(hz);
-
-        Button scale = new Button(this);
-        scale.setText("Resolution: " + p.getInt(pkg + ".scale", 100) + "%");
-        scale.setOnClickListener(v -> {
-            int now = p.getInt(pkg + ".scale", 100);
-            int next = now <= 60 ? 100 : now - 10;
-            p.edit().putInt(pkg + ".scale", next).apply();
-            scale.setText("Resolution: " + next + "%");
-        });
-        box.addView(scale);
-
-        new AlertDialog.Builder(this).setTitle("Game profile").setView(box)
-                .setPositiveButton("Done", null)
-                .setNegativeButton("Remove game", (d, w) -> {
-                    edit("removed", pkg, true);
-                    edit("added", pkg, false);
-                    draw();
-                }).show();
+        sheet.show();
     }
 
-    private String hzLabel(int hz) {
-        return "Refresh rate: " + (hz == 0 ? "default" : hz + " Hz");
-    }
-
-    private CheckBox check(String label, String key, boolean def) {
-        CheckBox c = new CheckBox(this);
+    private Switch check(String label, String key, boolean def) {
+        Switch c = new Switch(this);
         c.setText(label);
+        c.setTextColor(Color.WHITE);
+        c.setTextSize(15);
         c.setChecked(Boost.prefs(this).getBoolean(key, def));
         c.setOnCheckedChangeListener((v, on) -> Boost.prefs(this).edit().putBoolean(key, on).apply());
         return c;
@@ -321,7 +360,7 @@ public class MainActivity extends Activity {
             Boost.apply(getApplicationContext(), pkg);
             runOnUiThread(() -> {
                 if (Settings.canDrawOverlays(this)) {
-                    startForegroundService(new Intent(this, OverlayService.class));
+                    startForegroundService(new Intent(this, OverlayService.class).putExtra("pkg", pkg));
                 }
                 startActivity(game);
             });

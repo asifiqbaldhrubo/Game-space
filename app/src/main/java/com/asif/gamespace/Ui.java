@@ -3,29 +3,48 @@ package com.asif.gamespace;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.PixelFormat;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.IntConsumer;
 
-/** Shared look: angled cards, neon buttons, ring gauges. */
+/** "Liquid glass" look shared by the app and the in-game panel. */
 final class Ui {
-    static final int RED = Color.rgb(255, 34, 68);
-    static final int CYAN = Color.rgb(0, 224, 255);
-    static final int BG = Color.rgb(7, 7, 12);
-    static final int CARD = Color.rgb(22, 22, 32);
-    static final int DIM = Color.rgb(140, 140, 160);
+    static final int BLUE = Color.rgb(10, 132, 255);
+    static final int MINT = Color.rgb(99, 230, 190);
+    static final int ORANGE = Color.rgb(255, 176, 64);
+    static final int DIM = Color.argb(170, 235, 235, 245);
 
     static int dp(Context c, float v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
+    }
+
+    /** Translucent surface with a bright rim. */
+    static GradientDrawable glass(Context c, float radius, boolean dark) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, dark
+                ? new int[]{Color.argb(235, 52, 56, 74), Color.argb(225, 22, 24, 36)}
+                : new int[]{Color.argb(58, 255, 255, 255), Color.argb(18, 255, 255, 255)});
+        g.setCornerRadius(dp(c, radius));
+        g.setStroke(dp(c, 1), Color.argb(70, 255, 255, 255));
+        return g;
+    }
+
+    static GradientDrawable solid(Context c, float radius, int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(c, radius));
+        return g;
     }
 
     static TextView text(Context c, String s, float size, int color, boolean bold) {
@@ -33,77 +52,59 @@ final class Ui {
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD_ITALIC));
+        if (bold) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         return t;
     }
 
-    static TextView button(Context c, String label, int from, int to, View.OnClickListener l) {
-        TextView b = text(c, label, 15, Color.WHITE, true);
+    static TextView pill(Context c, String label, boolean on, View.OnClickListener l) {
+        TextView b = text(c, label, 14, Color.WHITE, true);
         b.setGravity(Gravity.CENTER);
-        b.setLetterSpacing(0.08f);
-        b.setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12));
-        b.setBackground(new Cut(c, from, to, 0));
+        b.setPadding(dp(c, 14), dp(c, 11), dp(c, 14), dp(c, 11));
+        b.setBackground(on ? solid(c, 40, BLUE) : glass(c, 40, false));
         b.setOnClickListener(l);
         return b;
     }
 
-    /** Rectangle with two cut corners, a gradient fill and an optional outline. */
-    static final class Cut extends Drawable {
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final int from, to, stroke;
-        private final float cut;
-
-        Cut(Context c, int from, int to, int stroke) {
-            this.from = from;
-            this.to = to;
-            this.stroke = stroke;
-            cut = dp(c, 14);
-            line.setStyle(Paint.Style.STROKE);
-            line.setStrokeWidth(dp(c, 1.5f));
-            line.setColor(stroke);
+    /** iOS-style segmented control. */
+    static LinearLayout segments(Context c, String[] labels, int selected, IntConsumer pick) {
+        LinearLayout row = new LinearLayout(c);
+        row.setBackground(solid(c, 40, Color.argb(45, 255, 255, 255)));
+        row.setPadding(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3));
+        TextView[] items = new TextView[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            final int n = i;
+            items[i] = text(c, labels[i], 13, Color.WHITE, true);
+            items[i].setGravity(Gravity.CENTER);
+            items[i].setPadding(0, dp(c, 9), 0, dp(c, 9));
+            items[i].setOnClickListener(v -> {
+                for (int k = 0; k < items.length; k++) {
+                    items[k].setBackground(k == n ? solid(c, 40, BLUE) : null);
+                }
+                pick.accept(n);
+            });
+            if (i == selected) items[i].setBackground(solid(c, 40, BLUE));
+            row.addView(items[i], new LinearLayout.LayoutParams(0, -2, 1));
         }
-
-        @Override
-        public void draw(Canvas canvas) {
-            RectF r = new RectF(getBounds());
-            r.inset(line.getStrokeWidth(), line.getStrokeWidth());
-            Path p = new Path();
-            p.moveTo(r.left + cut, r.top);
-            p.lineTo(r.right, r.top);
-            p.lineTo(r.right, r.bottom - cut);
-            p.lineTo(r.right - cut, r.bottom);
-            p.lineTo(r.left, r.bottom);
-            p.lineTo(r.left, r.top + cut);
-            p.close();
-            fill.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom,
-                    from, to, Shader.TileMode.CLAMP));
-            canvas.drawPath(p, fill);
-            if (stroke != 0) canvas.drawPath(p, line);
-        }
-
-        @Override
-        public void setAlpha(int a) {
-            fill.setAlpha(a);
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter f) {
-            fill.setColorFilter(f);
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
+        return row;
     }
 
-    /** Circular gauge with a value in the middle and a label under it. */
+    /** Refresh rates the screen supports, lowest first. */
+    static List<Integer> rates(Display d) {
+        List<Integer> out = new ArrayList<>();
+        for (Display.Mode m : d.getSupportedModes()) {
+            int hz = Math.round(m.getRefreshRate());
+            if (!out.contains(hz)) out.add(hz);
+        }
+        Collections.sort(out);
+        return out;
+    }
+
+    /** Ring gauge with a value in the middle. */
     static final class Gauge extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final String label;
         private final int color;
-        private String value = "-";
+        private String value = "--";
         private float part;
 
         Gauge(Context c, String label, int color) {
@@ -120,25 +121,31 @@ final class Ui {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            float size = Math.min(getWidth(), getHeight() - dp(getContext(), 18));
+            float size = Math.min(getWidth(), getHeight());
             float stroke = size * 0.08f;
             float left = (getWidth() - size) / 2f;
-            RectF r = new RectF(left + stroke, stroke, left + size - stroke, size - stroke);
+            float top = (getHeight() - size) / 2f;
+            RectF r = new RectF(left + stroke, top + stroke, left + size - stroke, top + size - stroke);
+            p.setShader(null);
             p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeWidth(stroke);
-            p.setColor(Color.rgb(44, 44, 60));
+            p.setColor(Color.argb(45, 255, 255, 255));
             canvas.drawArc(r, 135, 270, false, p);
             p.setColor(color);
+            p.setShader(new LinearGradient(r.left, r.bottom, r.right, r.top,
+                    color, Color.WHITE, Shader.TileMode.CLAMP));
             canvas.drawArc(r, 135, 270 * part, false, p);
+            p.setShader(null);
             p.setStyle(Paint.Style.FILL);
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Typeface.DEFAULT_BOLD);
             p.setColor(Color.WHITE);
-            p.setTextSize(size * 0.2f);
-            canvas.drawText(value, getWidth() / 2f, size / 2f + size * 0.07f, p);
+            p.setTextSize(size * 0.23f);
+            canvas.drawText(value, getWidth() / 2f, top + size * 0.56f, p);
             p.setColor(DIM);
-            p.setTextSize(dp(getContext(), 11));
-            canvas.drawText(label, getWidth() / 2f, size + dp(getContext(), 12), p);
+            p.setTextSize(size * 0.12f);
+            canvas.drawText(label, getWidth() / 2f, top + size * 0.75f, p);
         }
     }
 }
