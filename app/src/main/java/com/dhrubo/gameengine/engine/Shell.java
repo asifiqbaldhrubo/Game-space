@@ -1,4 +1,4 @@
-package com.asif.gamespace;
+package com.dhrubo.gameengine.engine;
 
 import android.content.pm.PackageManager;
 import java.io.BufferedReader;
@@ -9,12 +9,12 @@ import java.util.concurrent.Executors;
 import rikka.shizuku.Shizuku;
 
 /** Runs shell commands with ADB permission through Shizuku. */
-final class Shell {
-    static final ExecutorService BG = Executors.newCachedThreadPool();
+public final class Shell {
+    public static final ExecutorService BG = Executors.newCachedThreadPool();
 
-    static volatile String lastError = "";
+    public static volatile String lastError = "";
 
-    static boolean ready() {
+    public static boolean ready() {
         try {
             return Shizuku.pingBinder()
                     && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
@@ -24,7 +24,7 @@ final class Shell {
     }
 
     /** Blocking. Call from a background thread. Returns "" on failure. */
-    static String run(String cmd) {
+    public static String run(String cmd) {
         if (!ready()) return "";
         try {
             Method m = Shizuku.class.getDeclaredMethod(

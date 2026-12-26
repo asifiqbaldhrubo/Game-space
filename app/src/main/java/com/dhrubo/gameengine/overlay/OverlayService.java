@@ -1,5 +1,9 @@
-package com.asif.gamespace;
+package com.dhrubo.gameengine.overlay;
 
+import com.dhrubo.gameengine.engine.Boost;
+import com.dhrubo.gameengine.engine.Shell;
+import com.dhrubo.gameengine.recording.RecordActivity;
+import com.dhrubo.gameengine.recording.RecordService;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.Notification;
@@ -11,7 +15,6 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
-import android.graphics.drawable.GradientDrawable;
 import android.hardware.display.DisplayManager;
 import android.media.AudioManager;
 import android.os.BatteryManager;
@@ -43,11 +46,10 @@ public class OverlayService extends Service {
     private LinearLayout root, panel, page;
     private TextView handle, liveHz, info;
     private Ui.Gauge cpu, fps, ram;
-    private View crosshair;
     private String pkg = "";
     private int tab;
     private volatile boolean sampling;
-    private boolean recording, keepOn;
+    private boolean keepOn;
     private long start, lastTotal, lastIdle;
 
     @Override
@@ -292,11 +294,8 @@ public class OverlayService extends Service {
                 ui.post(() -> toast("Saved to Pictures"));
             }), 400);
         });
-        tile(recording ? "Stop recording" : "Record", recording, this::record);
-        tile("Crosshair", crosshair != null, () -> {
-            toggleCrosshair();
-            refresh();
-        });
+        tile(RecordService.Companion.getActive() ? "Stop recording" : "Record",
+                RecordService.Companion.getActive(), this::record);
         tile("Exit game mode", false, this::stopSelf);
     }
 
@@ -319,20 +318,11 @@ public class OverlayService extends Service {
     }
 
     private void record() {
-        if (!Shell.ready()) {
-            toast("Shizuku is off");
-        } else if (!recording) {
-            recording = true;
-            open(false);
-            Shell.BG.execute(() -> {
-                Shell.run("screenrecord /sdcard/Movies/GS_" + System.currentTimeMillis() + ".mp4");
-                ui.post(() -> {
-                    recording = false;
-                    toast("Recording saved to Movies");
-                });
-            });
+        open(false);
+        if (RecordService.Companion.getActive()) {
+            stopService(new Intent(this, RecordService.class));
         } else {
-            Shell.BG.execute(() -> Shell.run("pkill -2 screenrecord"));
+            startActivity(new Intent(this, RecordActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
     }
 
@@ -453,26 +443,6 @@ public class OverlayService extends Service {
         return n;
     }
 
-    private void toggleCrosshair() {
-        if (crosshair != null) {
-            wm.removeView(crosshair);
-            crosshair = null;
-            return;
-        }
-        GradientDrawable dot = new GradientDrawable();
-        dot.setShape(GradientDrawable.OVAL);
-        dot.setColor(Color.GREEN);
-        crosshair = new View(this);
-        crosshair.setBackground(dot);
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(12, 12,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
-                PixelFormat.TRANSLUCENT);
-        p.alpha = 0.8f;
-        wm.addView(crosshair, p);
-    }
-
     private void toast(String s) {
         Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
     }
@@ -480,9 +450,9 @@ public class OverlayService extends Service {
     @Override
     public void onDestroy() {
         ui.removeCallbacksAndMessages(null);
-        if (crosshair != null) wm.removeView(crosshair);
         if (root != null) wm.removeView(root);
-        if (recording) Shell.BG.execute(() -> Shell.run("pkill -2 screenrecord"));
+        Boost.prefs(this).edit().putString("last_pkg", pkg)
+                .putLong("last_ms", SystemClock.elapsedRealtime() - start).apply();
         Shell.BG.execute(() -> Boost.restore(getApplicationContext()));
         super.onDestroy();
     }

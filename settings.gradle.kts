@@ -4,5 +4,5 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "GameSpace"
+rootProject.name = "DhruboGameEngine"
 include(":app")

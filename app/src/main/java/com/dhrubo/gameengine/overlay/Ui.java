@@ -1,4 +1,4 @@
-package com.asif.gamespace;
+package com.dhrubo.gameengine.overlay;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -21,7 +21,7 @@ import java.util.function.IntConsumer;
 
 /** "Liquid glass" look shared by the app and the in-game panel. */
 final class Ui {
-    static final int BLUE = Color.rgb(10, 132, 255);
+    static final int BLUE = Color.rgb(0, 145, 173);
     static final int MINT = Color.rgb(99, 230, 190);
     static final int ORANGE = Color.rgb(255, 176, 64);
     static final int DIM = Color.argb(170, 235, 235, 245);

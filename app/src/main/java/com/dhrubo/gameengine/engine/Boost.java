@@ -1,20 +1,20 @@
-package com.asif.gamespace;
+package com.dhrubo.gameengine.engine;
 
 import android.content.Context;
 import android.content.SharedPreferences;
 
 /** Per-game settings: apply before launch, restore afterwards. */
-final class Boost {
+public final class Boost {
     private static final String[] SYSTEM_KEYS = {
             "peak_refresh_rate", "min_refresh_rate", "screen_brightness_mode",
             "screen_brightness", "accelerometer_rotation"};
 
-    static SharedPreferences prefs(Context c) {
+    public static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("gs", Context.MODE_PRIVATE);
     }
 
     /** Blocking. */
-    static synchronized void apply(Context c, String pkg) {
+    public static synchronized void apply(Context c, String pkg) {
         SharedPreferences p = prefs(c);
         if (!Shell.ready()) return;
         if (p.getString("active", null) != null) restore(c);
@@ -34,16 +34,16 @@ final class Boost {
         if (p.getBoolean(pkg + ".kill", true)) Shell.run("am kill-all");
     }
 
-    static final String[] MODES = {"battery", "standard", "performance"};
+    public static final String[] MODES = {"battery", "standard", "performance"};
 
-    static void setMode(String pkg, int mode) {
+    public static void setMode(String pkg, int mode) {
         Shell.run("cmd game mode " + MODES[mode] + " " + pkg);
     }
 
     private static final String VIVO = "vivo_screen_refresh_rate_mode";
 
     /** Standard Android keys, plus vivo's own key on phones that have it. */
-    static void setRate(Context c, int hz) {
+    public static void setRate(Context c, int hz) {
         Shell.run("settings put system peak_refresh_rate " + hz + ".0");
         Shell.run("settings put system min_refresh_rate " + hz + ".0");
         if (prefs(c).getString("old_vivo", "").matches("[0-9]+")) {
@@ -52,7 +52,7 @@ final class Boost {
     }
 
     /** Puts the refresh-rate settings back to what they were before the game. */
-    static void resetRate(Context c) {
+    public static void resetRate(Context c) {
         SharedPreferences p = prefs(c);
         for (String k : new String[]{"peak_refresh_rate", "min_refresh_rate"}) {
             String old = p.getString("old_" + k, "");
@@ -64,7 +64,7 @@ final class Boost {
     }
 
     /** Blocking. */
-    static synchronized void restore(Context c) {
+    public static synchronized void restore(Context c) {
         SharedPreferences p = prefs(c);
         String pkg = p.getString("active", null);
         if (pkg == null || !Shell.ready()) return;
