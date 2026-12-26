@@ -17,6 +17,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
       - run: gradle assembleDebug
       - run: cp app/build/outputs/apk/debug/app-debug.apk GameSpace.apk
       - run: gh release create "v1.0.${{ github.run_number }}" GameSpace.apk --title "Game Space 1.0.${{ github.run_number }}" --notes "Automatic build"
