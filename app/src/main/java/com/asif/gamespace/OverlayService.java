@@ -99,9 +99,9 @@ public class OverlayService extends Service {
         lp.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
 
         handle = new TextView(this);
-        handle.setBackground(Ui.solid(this, 6, Color.argb(190, 255, 255, 255)));
+        handle.setBackground(Ui.solid(this, 6, Color.argb(90, 255, 255, 255)));
         handle.setOnClickListener(v -> open(true));
-        root.addView(handle, new LinearLayout.LayoutParams(dp(7), dp(72)));
+        root.addView(handle, new LinearLayout.LayoutParams(dp(5), dp(48)));
 
         panel = new LinearLayout(this);
         panel.setVisibility(View.GONE);
@@ -215,7 +215,10 @@ public class OverlayService extends Service {
             int hz = n == 0 ? 0 : rates.get(n - 1);
             Boost.prefs(this).edit().putInt(pkg + ".hz", hz).apply();
             requestRate(hz);
-            if (hz > 0) withShizuku(() -> Boost.setRate(hz));
+            withShizuku(() -> {
+                if (hz > 0) Boost.setRate(this, hz);
+                else Boost.resetRate(this);
+            });
         }), 6);
 
         section(Ui.text(this, "Brightness", 14, Color.WHITE, true), 14);
@@ -300,6 +303,7 @@ public class OverlayService extends Service {
     private void tile(String label, boolean on, Runnable action) {
         if (tiles++ % 2 == 0) {
             row = new LinearLayout(this);
+            row.setBaselineAligned(false);
             section(row, 8);
         }
         TextView t = Ui.pill(this, label, on, v -> action.run());

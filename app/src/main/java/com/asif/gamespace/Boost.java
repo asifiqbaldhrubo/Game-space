@@ -21,13 +21,14 @@ final class Boost {
 
         SharedPreferences.Editor e = p.edit().putString("active", pkg);
         for (String k : SYSTEM_KEYS) e.putString("old_" + k, Shell.run("settings get system " + k));
+        e.putString("old_vivo", Shell.run("settings get global " + VIVO));
         e.putString("old_zen", Shell.run("settings get global zen_mode")).commit();
 
         setMode(pkg, p.getInt(pkg + ".mode", 2));
         int scale = p.getInt(pkg + ".scale", 100);
         if (scale < 100) Shell.run("cmd game set --downscale " + (scale / 100f) + " " + pkg);
         int hz = p.getInt(pkg + ".hz", 0);
-        if (hz > 0) setRate(hz);
+        if (hz > 0) setRate(c, hz);
         if (p.getBoolean(pkg + ".dnd", true)) Shell.run("cmd notification set_dnd priority");
         if (p.getBoolean(pkg + ".bright", false)) Shell.run("settings put system screen_brightness_mode 0");
         if (p.getBoolean(pkg + ".kill", true)) Shell.run("am kill-all");
@@ -39,10 +40,27 @@ final class Boost {
         Shell.run("cmd game mode " + MODES[mode] + " " + pkg);
     }
 
-    /** Standard Android keys. Some phones ignore them, so the panel also requests the mode itself. */
-    static void setRate(int hz) {
+    private static final String VIVO = "vivo_screen_refresh_rate_mode";
+
+    /** Standard Android keys, plus vivo's own key on phones that have it. */
+    static void setRate(Context c, int hz) {
         Shell.run("settings put system peak_refresh_rate " + hz + ".0");
         Shell.run("settings put system min_refresh_rate " + hz + ".0");
+        if (prefs(c).getString("old_vivo", "").matches("[0-9]+")) {
+            Shell.run("settings put global " + VIVO + " " + hz);
+        }
+    }
+
+    /** Puts the refresh-rate settings back to what they were before the game. */
+    static void resetRate(Context c) {
+        SharedPreferences p = prefs(c);
+        for (String k : new String[]{"peak_refresh_rate", "min_refresh_rate"}) {
+            String old = p.getString("old_" + k, "");
+            if (old.matches("[0-9.]+")) Shell.run("settings put system " + k + " " + old);
+            else if (old.equals("null")) Shell.run("settings delete system " + k);
+        }
+        String vivo = p.getString("old_vivo", "");
+        if (vivo.matches("[0-9]+")) Shell.run("settings put global " + VIVO + " " + vivo);
     }
 
     /** Blocking. */
@@ -56,6 +74,7 @@ final class Boost {
             if (old.matches("[0-9.]+")) Shell.run("settings put system " + k + " " + old);
             else if (old.equals("null")) Shell.run("settings delete system " + k);
         }
+        resetRate(c);
         String zen = p.getString("old_zen", "0");
         String mode = zen.equals("1") ? "priority" : zen.equals("2") ? "none"
                 : zen.equals("3") ? "alarms" : "off";
