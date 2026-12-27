@@ -1,43 +1,52 @@
 package com.dhrubo.gameengine.ui
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-val Cyan = Color(0xFF22D3EE)
-val Graphite = Color(0xFF0E1116)
-val Panel = Color(0xFF171B22)
-val Dim = Color(0xFF9AA4B2)
+val Cyan = Color(0xFF0A84FF)
+val Graphite = Color(0xFF05060A)
+val Panel = Color(0xFF1C1C1E)
+val Dim = Color(0xFFAEAEB8)
 
 @Composable
 fun EngineTheme(content: @Composable () -> Unit) = MaterialTheme(
     colorScheme = darkColorScheme(
-        primary = Cyan, onPrimary = Color(0xFF00202A), background = Graphite, surface = Panel,
-        surfaceVariant = Panel, secondaryContainer = Color(0xFF123843),
+        primary = Cyan, onPrimary = Color.White, background = Graphite, surface = Panel,
+        surfaceVariant = Panel, secondaryContainer = Color(0x33FFFFFF), onSecondaryContainer = Color.White,
+        onBackground = Color(0xFFF5F5F7), onSurface = Color(0xFFF5F5F7),
     ),
     content = content,
 )
 
+/** Frosted card: translucent fill with a bright top rim. */
 @Composable
-fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = Card(
-    modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(20.dp),
-    colors = CardDefaults.cardColors(containerColor = Panel),
-    border = BorderStroke(1.dp, Color(0x22FFFFFF)),
-) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title.uppercase(), color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-        content()
-    }
+fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth()) {
+    Text(
+        title, color = Color(0xFFF5F5F7), fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 6.dp, bottom = 7.dp),
+    )
+    val shape = RoundedCornerShape(26.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0x2BFFFFFF), Color(0x12FFFFFF))))
+            .border(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x0FFFFFFF))), shape)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
 }
 
 @Composable

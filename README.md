@@ -1,6 +1,6 @@
 # Dhrubo Game Engine
 
-Android gaming companion: game library and profiles, monitoring, latency test, touch lab, floating panel and screen recording. Kotlin and Jetpack Compose; optional Shizuku for advanced settings.
+Android gaming companion: game library and profiles, monitoring, latency test, touch lab, floating panel, screen recording, and a Free Fire sensitivity generator with a fire button placement guide. Kotlin and Jetpack Compose; optional Shizuku for advanced settings.
 
 [Download APK](https://github.com/asifiqbaldhrubo/Game-space/releases/latest/download/DhruboGameEngine.apk)
 
