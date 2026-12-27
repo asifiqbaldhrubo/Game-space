@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import com.dhrubo.gameengine.BuildConfig
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,12 +29,13 @@ private val TABS = listOf("Aim", "Games", "Tools")
 private val TOOLS = listOf("Device status", "Monitor", "Network", "Touch Lab", "Overlay", "Settings")
 
 @Composable
-fun App(version: Int, launch: (String) -> Unit) = EngineTheme {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+fun App(version: Int, launch: (String) -> Unit, start: Int = 0) = EngineTheme {
+    var tab by rememberSaveable { mutableIntStateOf(start) }
+    var updateAsked by remember { mutableIntStateOf(0) }
     var tool by rememberSaveable { mutableIntStateOf(-1) }
     BackHandler(tab != 0 || tool >= 0) { if (tool >= 0) tool = -1 else tab = 0 }
     Surface(Modifier.fillMaxSize(), color = Graphite) {
-        Box(Modifier.fillMaxSize().aurora()) {
+        Box(Modifier.fillMaxSize().battleScene()) {
             Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
                 // Each page has a number so that the animation knows which way to slide.
                 val page = if (tab == 2 && tool >= 0) 3 + tool else tab
@@ -46,7 +49,17 @@ fun App(version: Int, launch: (String) -> Unit) = EngineTheme {
                     },
                     label = "page",
                 ) { p ->
-                    Column(Modifier.fillMaxSize()) {
+                    val angle by transition.animateFloat({ spring(0.8f, 260f) }, label = "turn") {
+                        when (it) {
+                            EnterExitState.PreEnter -> 24f
+                            EnterExitState.Visible -> 0f
+                            EnterExitState.PostExit -> -24f
+                        }
+                    }
+                    Column(Modifier.fillMaxSize().graphicsLayer {
+                        rotationY = angle
+                        cameraDistance = 16f * density
+                    }) {
                         Text(
                             if (p < 3) TABS[p] else TOOLS[p - 3], fontSize = 34.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(start = 22.dp, top = 14.dp, bottom = 4.dp),
@@ -54,7 +67,7 @@ fun App(version: Int, launch: (String) -> Unit) = EngineTheme {
                         when (p) {
                             0 -> SensiScreen(version, launch)
                             1 -> LibraryScreen(launch)
-                            2 -> ToolList { tool = it }
+                            2 -> ToolList({ tool = it }) { updateAsked++ }
                             3 -> DashboardScreen(version, launch) { tool = -1; tab = 1 }
                             4 -> MonitorScreen()
                             5 -> NetworkScreen()
@@ -66,18 +79,19 @@ fun App(version: Int, launch: (String) -> Unit) = EngineTheme {
                 }
                 TabBar(tab) { tab = it; tool = -1 }
             }
+            UpdatePrompt(version, updateAsked)
         }
     }
 }
 
 @Composable
-private fun ToolList(open: (Int) -> Unit) = Column(
+private fun ToolList(open: (Int) -> Unit, update: () -> Unit) = Column(
     Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
 ) {
     TOOLS.forEachIndexed { i, name ->
         Row(
-            Modifier.fillMaxWidth().clip(CircleShape).background(Color(0x1CFFFFFF)).clickable { open(i) }
+            Modifier.flipIn(i).tilt3d().fillMaxWidth().clip(CircleShape).background(Color(0xB31A1630)).clickable { open(i) }
                 .padding(horizontal = 22.dp, vertical = 18.dp),
             Arrangement.SpaceBetween,
         ) {
@@ -85,6 +99,8 @@ private fun ToolList(open: (Int) -> Unit) = Column(
             Text("›", color = Dim, fontSize = 18.sp)
         }
     }
+    LiquidButton("Check for updates", onClick = update)
+    Text("Version ${BuildConfig.VERSION_NAME}", color = Dim, fontSize = 13.sp)
 }
 
 @Composable

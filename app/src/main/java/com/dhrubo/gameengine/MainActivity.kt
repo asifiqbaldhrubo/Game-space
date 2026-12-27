@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
         // Ask for the fastest refresh rate so animations stay smooth.
         window.attributes = window.attributes.apply { preferredRefreshRate = 120f }
         Dpi.recover(this)
-        setContent { App(version, ::launch) }
+        setContent { App(version, ::launch, intent.getIntExtra("tab", 0).coerceIn(0, 2)) }
     }
 
     override fun onResume() {

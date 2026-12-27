@@ -10,15 +10,15 @@ android {
         applicationId = "com.dhrubo.gameengine"
         minSdk = 30
         targetSdk = 34
-        versionCode = 4
-        versionName = "2.2"
+        versionCode = (System.getenv("BUILD_NUMBER") ?: "1").toInt()
+        versionName = "3.0.${System.getenv("BUILD_NUMBER") ?: "0"}"
     }
     signingConfigs {
         getByName("debug") {
             System.getenv("KEYSTORE")?.let { storeFile = file(it) }
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

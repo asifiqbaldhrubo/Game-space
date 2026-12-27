@@ -20,31 +20,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 val Violet = Color(0xFF8B7CFF)
 val Aqua = Color(0xFF40E0FF)
 val Pink = Color(0xFFFF6FB5)
-
-/** Slow drifting colour behind the glass. Only the draw step repeats, so it stays cheap. */
-@Composable
-fun Modifier.aurora(): Modifier {
-    val turn = rememberInfiniteTransition(label = "aurora").animateFloat(
-        0f, (2 * PI).toFloat(), infiniteRepeatable(tween(18000, easing = LinearEasing)), label = "turn")
-    return drawBehind {
-        val t = turn.value
-        drawRect(Color(0xFF07060F))
-        fun blob(color: Color, x: Float, y: Float) {
-            val centre = Offset(size.width * x, size.height * y)
-            drawCircle(Brush.radialGradient(listOf(color, Color.Transparent), centre, size.width), size.width, centre)
-        }
-        blob(Violet.copy(alpha = 0.34f), 0.15f + 0.2f * cos(t), 0.12f + 0.06f * sin(t))
-        blob(Aqua.copy(alpha = 0.18f), 0.95f + 0.15f * sin(t), 0.45f + 0.1f * cos(t))
-        blob(Pink.copy(alpha = 0.20f), 0.25f + 0.25f * sin(t), 0.92f + 0.05f * cos(t))
-    }
-}
 
 /** Pill button with flowing colour that springs when pressed. */
 @Composable

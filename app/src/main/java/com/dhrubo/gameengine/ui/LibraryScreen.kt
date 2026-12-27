@@ -2,82 +2,93 @@ package com.dhrubo.gameengine.ui
 
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.dhrubo.gameengine.data.*
 import com.dhrubo.gameengine.monitoring.DisplayMonitor
 
 @Composable
-fun GameIcon(icon: Drawable) = AndroidView(
-    factory = { ImageView(it) }, update = { it.setImageDrawable(icon) }, modifier = Modifier.size(48.dp),
+fun GameIcon(icon: Drawable, size: Int = 48) = AndroidView(
+    factory = { ImageView(it) }, update = { it.setImageDrawable(icon) },
+    modifier = Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)),
 )
-
-@Composable
-fun Chips(labels: List<String>, selected: Int, pick: (Int) -> Unit) {
-    @OptIn(ExperimentalLayoutApi::class)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        labels.forEachIndexed { i, label ->
-            FilterChip(selected = i == selected, onClick = { pick(i) }, label = { Text(label) })
-        }
-    }
-}
 
 @Composable
 fun LibraryScreen(launch: (String) -> Unit) {
     val context = LocalContext.current
     val repo = remember { GameRepository(context) }
     var games by remember { mutableStateOf(repo.games()) }
-    var search by remember { mutableStateOf("") }
-    var category by remember { mutableIntStateOf(0) }
-    var sort by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<Game?>(null) }
     var adding by remember { mutableStateOf(false) }
+    val float = rememberInfiniteTransition(label = "float").animateFloat(
+        -1f, 1f, infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "y")
+    val shown = games.sortedWith(compareByDescending<Game> { it.favourite }.thenByDescending { it.lastPlayed })
 
-    val shown = games
-        .filter { it.name.contains(search, true) && (category == 0 || it.favourite) }
-        .let { list -> if (sort == 1) list.sortedByDescending { it.lastPlayed } else list }
-
-    LazyColumn(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            OutlinedTextField(
-                search, { search = it }, label = { Text("Search games") }, singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            )
-            Chips(listOf("All games", "Favourites"), category) { category = it }
-            Chips(listOf("Sort by name", "Recently played"), sort) { sort = it }
-            Button(onClick = { adding = true }) { Text("Add app") }
-        }
-        items(shown, key = { it.pkg }) { game ->
-            Section(if (game.favourite) "Favourite" else "Game") {
+    LazyColumn(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        itemsIndexed(shown, key = { _, g -> g.pkg }) { i, game ->
+            val shape = RoundedCornerShape(30.dp)
+            Column(
+                Modifier.padding(top = if (i == 0) 8.dp else 0.dp).flipIn(i).tilt3d(9f).fillMaxWidth().clip(shape)
+                    .background(Brush.linearGradient(listOf(Color(0xE63A2466), Color(0xD9141A36), Color(0xE65A2418))))
+                    .border(1.dp, Brush.linearGradient(listOf(Color(0x88FFFFFF), Color(0x11FFFFFF), Color(0x66FF8A3D))), shape)
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GameIcon(game.icon)
-                    Text(game.name, Modifier.weight(1f).padding(horizontal = 12.dp))
+                    Box(Modifier.graphicsLayer {
+                        translationY = float.value * 6.dp.toPx()
+                        rotationY = float.value * 14f
+                        cameraDistance = 10f * density
+                    }) { GameIcon(game.icon, 78) }
+                    Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+                        Text(game.name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(if (game.lastPlayed > 0) "Played from here" else "Ready to play", color = Dim, fontSize = 13.sp)
+                    }
+                    Text(
+                        if (game.favourite) "★" else "☆", fontSize = 26.sp, color = Color(0xFFFFD166),
+                        modifier = Modifier.clip(CircleShape).clickable {
+                            repo.favourite(game.pkg, !game.favourite)
+                            games = repo.games()
+                        }.padding(8.dp),
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { launch(game.pkg) }) { Text("Play") }
-                    OutlinedButton(onClick = { editing = game }) { Text("Profile") }
-                    TextButton(onClick = {
-                        repo.favourite(game.pkg, !game.favourite)
-                        games = repo.games()
-                    }) { Text(if (game.favourite) "★" else "☆") }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LiquidButton("Play", Modifier.weight(1f), listOf(Color(0xFFFF5A3D), Color(0xFFFFB340))) { launch(game.pkg) }
+                    GlassButton("Settings") { editing = game }
                 }
             }
+        }
+        item {
+            GlassButton("+  Add a game", Modifier.fillMaxWidth()) { adding = true }
+            Spacer(Modifier.height(12.dp))
         }
     }
 
     editing?.let { game ->
-        ProfileDialog(game, onRemove = {
+        ProfileSheet(game, onRemove = {
             repo.remove(game.pkg)
             games = repo.games()
             editing = null
@@ -109,8 +120,9 @@ fun LibraryScreen(launch: (String) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProfileDialog(game: Game, onRemove: () -> Unit, close: () -> Unit) {
+private fun ProfileSheet(game: Game, onRemove: () -> Unit, close: () -> Unit) {
     val context = LocalContext.current
     val repo = remember { ProfileRepository(context) }
     var p by remember { mutableStateOf(repo.load(game.pkg)) }
@@ -120,25 +132,24 @@ private fun ProfileDialog(game: Game, onRemove: () -> Unit, close: () -> Unit) {
     }
     val rates = remember { listOf(0) + DisplayMonitor.rates(context) }
     val scales = listOf(60, 70, 80, 90, 100)
-    AlertDialog(
-        onDismissRequest = close,
-        confirmButton = { Button(onClick = close) { Text("Done") } },
-        dismissButton = { TextButton(onClick = onRemove) { Text("Remove game") } },
-        title = { Text(game.name) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("Performance", color = Dim)
-                Chips(listOf("Saver", "Balanced", "Boost"), p.mode) { set(p.copy(mode = it)) }
-                Text("Refresh rate", color = Dim)
-                Chips(rates.map { if (it == 0) "Auto" else "$it Hz" }, rates.indexOf(p.hz)) { set(p.copy(hz = rates[it])) }
-                Text("Resolution", color = Dim)
-                Chips(scales.map { "$it%" }, scales.indexOf(p.scale)) { set(p.copy(scale = scales[it])) }
-                Toggle("Do Not Disturb", p.dnd) { set(p.copy(dnd = it)) }
-                Toggle("Close background apps", p.closeApps) { set(p.copy(closeApps = it)) }
-                Toggle("Lock brightness", p.lockBrightness) { set(p.copy(lockBrightness = it)) }
-            }
-        },
-    )
+    ModalBottomSheet(onDismissRequest = close, containerColor = Color(0xF5120F22)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(game.name, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("Performance", color = Dim)
+            Segments(listOf("Saver", "Balanced", "Boost"), p.mode) { set(p.copy(mode = it)) }
+            Text("Refresh rate", color = Dim)
+            Segments(rates.map { if (it == 0) "Auto" else "$it" }, rates.indexOf(p.hz)) { set(p.copy(hz = rates[it])) }
+            Text("Resolution", color = Dim)
+            Segments(scales.map { "$it%" }, scales.indexOf(p.scale)) { set(p.copy(scale = scales[it])) }
+            Toggle("Do Not Disturb", p.dnd) { set(p.copy(dnd = it)) }
+            Toggle("Close background apps", p.closeApps) { set(p.copy(closeApps = it)) }
+            Toggle("Lock brightness", p.lockBrightness) { set(p.copy(lockBrightness = it)) }
+            TextButton(onClick = onRemove) { Text("Remove game") }
+        }
+    }
 }
 
 @Composable

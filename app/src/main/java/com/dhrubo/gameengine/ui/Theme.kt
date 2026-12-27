@@ -42,7 +42,8 @@ fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = Column
     )
     val shape = RoundedCornerShape(26.dp)
     Column(
-        Modifier.fillMaxWidth().animateContentSize(spring(0.8f, 380f)).clip(shape)
+        Modifier.fillMaxWidth().tilt3d(3f).animateContentSize(spring(0.8f, 380f)).clip(shape)
+            .background(Color(0xB3120F22))
             .background(Brush.verticalGradient(listOf(Color(0x2BFFFFFF), Color(0x12FFFFFF))))
             .border(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x0FFFFFFF))), shape)
             .padding(16.dp),

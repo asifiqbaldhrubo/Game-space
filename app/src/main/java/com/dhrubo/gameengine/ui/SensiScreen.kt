@@ -3,6 +3,9 @@ package com.dhrubo.gameengine.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateIntAsState
@@ -37,6 +40,7 @@ import com.dhrubo.gameengine.sensi.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 private val LIQUIDS = listOf(Violet to Aqua, Color(0xFFFF453A) to Color(0xFFFFB340), Color(0xFF30D158) to Color(0xFF64E6FF))
 
@@ -47,11 +51,23 @@ fun SensiScreen(version: Int, launch: (String) -> Unit) {
     var ready by rememberSaveable { mutableStateOf(prefs.getBoolean("sensi.done", false)) }
     var scanning by remember { mutableStateOf(false) }
     var step by remember { mutableIntStateOf(0) }
-    var learned by remember { mutableStateOf(Coach.state(context)) }
+    var near by remember { mutableStateOf(Coach.state(context, Coach.NEAR)) }
+    var scope by remember { mutableStateOf(Coach.state(context, Coach.SCOPE)) }
+    var own by remember {
+        mutableStateOf(prefs.getString("own.values", null)?.split(",")?.map { it.toInt() })
+    }
+    var picked by remember { mutableStateOf<Uri?>(null) }
+    var hudSize by remember { mutableIntStateOf(Hud.size(context)) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picked = it }
+    fun keep(values: List<Int>?) {
+        own = values
+        if (values == null) prefs.edit().remove("own.values").apply()
+        else prefs.edit().putString("own.values", values.joinToString(",")).apply()
+    }
     var liquid by remember { mutableIntStateOf(prefs.getInt("sensi.color", 0).coerceIn(0, LIQUIDS.lastIndex)) }
     val device = remember(version, ready) { SensiEngine.scan(context) }
     val allowed = remember(version) { PermissionManager.overlay(context) }
-    val result = SensiEngine.generate(device, learned.offset)
+    val result = SensiEngine.generate(device, near.offset, scope.offset, own, hudSize)
 
     LaunchedEffect(scanning) {
         if (!scanning) return@LaunchedEffect
@@ -64,6 +80,8 @@ fun SensiScreen(version: Int, launch: (String) -> Unit) {
         ready = true
         prefs.edit().putBoolean("sensi.done", true).apply()
     }
+
+    picked?.let { uri -> HudSetup(uri, device) { picked = null; hudSize = Hud.size(context) } }
 
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -104,20 +122,45 @@ fun SensiScreen(version: Int, launch: (String) -> Unit) {
                 }
 
                 Section("After your match") {
-                    Text("Where did your drag shots go? Your answer tunes the next values.", color = Dim, fontSize = 13.sp)
-                    fun answer(a: Int) {
-                        Coach.report(context, a)
-                        learned = Coach.state(context)
+                    Text("Where did your drag shots go? Each answer tunes the next values.", color = Dim, fontSize = 13.sp)
+                    fun answer(range: String, a: Int) {
+                        Coach.report(context, range, a)
+                        near = Coach.state(context, Coach.NEAR)
+                        scope = Coach.state(context, Coach.SCOPE)
                         Toast.makeText(context, "Saved. Values updated.", Toast.LENGTH_SHORT).show()
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GlassButton("Too high", Modifier.weight(1f)) { answer(Coach.HIGH) }
-                        GlassButton("Headshot", Modifier.weight(1f)) { answer(Coach.GOOD) }
-                        GlassButton("Too low", Modifier.weight(1f)) { answer(Coach.LOW) }
+                    listOf("Close range" to Coach.NEAR, "Scoped (2x, 4x)" to Coach.SCOPE).forEach { (title, range) ->
+                        Text(title, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            GlassButton("Too high", Modifier.weight(1f)) { answer(range, Coach.HIGH) }
+                            GlassButton("Headshot", Modifier.weight(1f)) { answer(range, Coach.GOOD) }
+                            GlassButton("Too low", Modifier.weight(1f)) { answer(range, Coach.LOW) }
+                        }
                     }
-                    if (learned.matches > 0) {
-                        Text("${learned.matches} matches logged · ${learned.headshots} on target", color = Dim, fontSize = 13.sp)
-                        TextButton(onClick = { Coach.reset(context); learned = Coach.state(context) }) { Text("Forget my matches") }
+                    val logged = near.matches + scope.matches
+                    if (logged > 0) {
+                        Text("$logged answers · ${near.headshots + scope.headshots} on target", color = Dim, fontSize = 13.sp)
+                        TextButton(onClick = {
+                            Coach.reset(context)
+                            near = Coach.state(context, Coach.NEAR)
+                            scope = Coach.state(context, Coach.SCOPE)
+                        }) { Text("Forget my matches") }
+                    }
+                }
+
+                Section("Start from my settings") {
+                    Text("For better accuracy, copy in the values you play with now.", color = Dim, fontSize = 13.sp)
+                    Toggle("Use my own values", own != null) { keep(if (it) result.values else null); if (it) {
+                        Coach.reset(context)
+                        near = Coach.state(context, Coach.NEAR)
+                        scope = Coach.state(context, Coach.SCOPE)
+                    } }
+                    own?.let { values ->
+                        SensiEngine.NAMES.forEachIndexed { i, name ->
+                            fun change(v: Int) = keep(values.toMutableList().also { it[i] = v.coerceIn(0, 200) })
+                            Text("$name: ${values[i]}", fontSize = 13.sp)
+                            Slider(values[i].toFloat(), { change(it.roundToInt()) }, valueRange = 0f..200f)
+                        }
                     }
                 }
 
@@ -129,7 +172,14 @@ fun SensiScreen(version: Int, launch: (String) -> Unit) {
                                 .clickable { liquid = i; prefs.edit().putInt("sensi.color", i).apply() })
                         }
                     }
-                    Text("First time: tap Match my size on the ring, so it uses your game's real scale.", color = Dim, fontSize = 13.sp)
+                    Text(
+                        if (hudSize > 0) "Using your measured button ($hudSize% in game)."
+                        else "For the right spot and size: screenshot your Custom HUD screen, then pick it here.",
+                        color = Dim, fontSize = 13.sp,
+                    )
+                    GlassButton(if (hudSize > 0) "Measure again" else "Pick my HUD screenshot", Modifier.fillMaxWidth()) {
+                        picker.launch("image/*")
+                    }
                     val colors = listOf(LIQUIDS[liquid].first, LIQUIDS[liquid].second)
                     if (!allowed) {
                         LiquidButton("Allow display over other apps", colors = colors) { PermissionManager.requestOverlay(context) }
@@ -147,7 +197,8 @@ fun SensiScreen(version: Int, launch: (String) -> Unit) {
                         games.forEach { (pkg, name) -> LiquidButton("Place button in $name", colors = colors) { guide(); launch(pkg) } }
                         if (games.isEmpty()) LiquidButton("Show the ring", colors = colors) { guide() }
                         TextButton(onClick = {
-                            prefs.edit().remove("guide.right").remove("guide.bottom").remove("guide.pxpct").apply()
+                            Hud.clear(context)
+                            hudSize = 0
                             Toast.makeText(context, "Ring reset", Toast.LENGTH_SHORT).show()
                         }) { Text("Reset ring") }
                     }
@@ -162,7 +213,7 @@ fun SensiScreen(version: Int, launch: (String) -> Unit) {
 @Composable
 private fun Tile(label: String, value: Int, unit: String, modifier: Modifier) {
     val shown by animateIntAsState(value, tween(700), label = label)
-    Column(modifier.clip(RoundedCornerShape(20.dp)).background(Color(0x17FFFFFF)).padding(14.dp)) {
+    Column(modifier.tilt3d(12f).clip(RoundedCornerShape(20.dp)).background(Color(0x17FFFFFF)).padding(14.dp)) {
         Text(label, color = Dim, fontSize = 12.sp)
         Text("$shown$unit", fontSize = 30.sp, fontWeight = FontWeight.Bold)
     }
