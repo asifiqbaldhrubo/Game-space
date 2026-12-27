@@ -13,6 +13,11 @@ android {
         versionCode = 4
         versionName = "2.2"
     }
+    signingConfigs {
+        getByName("debug") {
+            System.getenv("KEYSTORE")?.let { storeFile = file(it) }
+        }
+    }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
