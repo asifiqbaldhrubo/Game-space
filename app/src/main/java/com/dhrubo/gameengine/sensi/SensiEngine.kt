@@ -21,9 +21,6 @@ data class Result(val values: List<Int>, val fireSize: Int, val fireRightMm: Flo
 
 object SensiEngine {
     val NAMES = listOf("General", "Red Dot", "2x Scope", "4x Scope", "Sniper Scope", "Free Look")
-    val STYLES = listOf("Headshot", "Rush", "Balanced", "Sniper")
-    val FEELS = listOf("Over head", "Just right", "At chest")
-
     @Suppress("DEPRECATION")
     fun metrics(context: Context): DisplayMetrics {
         val display = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
@@ -32,7 +29,7 @@ object SensiEngine {
 
     /** Real pixels per inch; some phones report a wrong xdpi, so fall back to the density. */
     fun dpi(m: DisplayMetrics): Float =
-        if (m.xdpi > m.densityDpi * 0.75f && m.xdpi < m.densityDpi * 1.25f) m.xdpi else m.densityDpi.toFloat()
+        DisplayMetrics.DENSITY_DEVICE_STABLE.let { own -> if (m.xdpi > own * 0.75f && m.xdpi < own * 1.25f) m.xdpi else own.toFloat() }
 
     fun scan(context: Context): Device {
         val m = metrics(context)
@@ -56,25 +53,20 @@ object SensiEngine {
         )
     }
 
-    /** Starting values on the 0-200 scale, estimated from public guides. */
-    fun generate(d: Device, style: Int, feel: Int): Result {
+    /** Headshot values on the 0-200 scale: public-guide baseline plus what the player's matches taught. */
+    fun generate(d: Device, learned: Int): Result {
         val base = when {
-            d.ramGb <= 4.2 -> listOf(180, 175, 160, 140, 85, 120)
-            d.ramGb <= 6.2 -> listOf(175, 170, 155, 135, 82, 115)
-            else -> listOf(170, 165, 150, 130, 80, 110)
+            d.ramGb <= 4.2 -> listOf(190, 185, 168, 146, 88, 120)
+            d.ramGb <= 6.2 -> listOf(185, 180, 163, 141, 85, 115)
+            else -> listOf(180, 175, 158, 136, 83, 110)
         }
-        val styled = listOf(
-            listOf(10, 10, 8, 6, 3, 0), listOf(12, 8, 0, -4, -5, 10),
-            listOf(0, 0, 0, 0, 0, 0), listOf(-5, -5, -5, -8, -12, 0),
-        )[style]
-        val felt = listOf(listOf(-8, -8, -5, -4, 0, 0), List(6) { 0 }, listOf(8, 8, 5, 4, 0, 0))[feel]
         val hz = if (d.maxHz >= 120) 0 else if (d.maxHz >= 90) 2 else 5
-        val values = base.indices.map { (base[it] + styled[it] + felt[it] + hz).coerceIn(0, 200) }
+        val tune = listOf(learned, learned, learned * 2 / 3, learned * 2 / 3, 0, 0)
+        val values = base.indices.map { (base[it] + tune[it] + hz).coerceIn(0, 200) }
 
         // Smaller screens get a slightly larger button, so it stays the same size under the thumb.
-        val size = (50 * (6.5 / d.inches.coerceIn(5.0, 8.0)) + listOf(-2, 4, 0, -4)[style]).roundToInt().coerceIn(35, 70)
-        // Lower button for headshots leaves more room to drag upwards.
-        val bottom = listOf(22f, 24f, 25f, 28f)[style]
-        return Result(values, size, 27f, bottom)
+        val size = (50 * (6.5 / d.inches.coerceIn(5.0, 8.0)) - 2).roundToInt().coerceIn(35, 70)
+        // Low on the screen, leaving room to drag upwards.
+        return Result(values, size, 27f, 22f)
     }
 }

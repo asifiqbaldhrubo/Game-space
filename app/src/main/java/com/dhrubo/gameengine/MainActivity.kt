@@ -14,13 +14,14 @@ import com.dhrubo.gameengine.engine.Boost
 import com.dhrubo.gameengine.engine.Shell
 import com.dhrubo.gameengine.overlay.OverlayService
 import com.dhrubo.gameengine.permissions.PermissionManager
+import com.dhrubo.gameengine.sensi.Dpi
 import com.dhrubo.gameengine.ui.App
 import rikka.shizuku.Shizuku
 
 class MainActivity : ComponentActivity() {
     /** Bumped whenever permissions or connections may have changed. */
     private var version by mutableIntStateOf(0)
-    private val arrived = Shizuku.OnBinderReceivedListener { runOnUiThread { version++ } }
+    private val arrived = Shizuku.OnBinderReceivedListener { runOnUiThread { Dpi.recover(this); version++ } }
     private val died = Shizuku.OnBinderDeadListener { runOnUiThread { version++ } }
     private val answered = Shizuku.OnRequestPermissionResultListener { _, _ -> runOnUiThread { version++ } }
 
@@ -30,6 +31,9 @@ class MainActivity : ComponentActivity() {
         Shizuku.addBinderDeadListener(died)
         Shizuku.addRequestPermissionResultListener(answered)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 2)
+        // Ask for the fastest refresh rate so animations stay smooth.
+        window.attributes = window.attributes.apply { preferredRefreshRate = 120f }
+        Dpi.recover(this)
         setContent { App(version, ::launch) }
     }
 

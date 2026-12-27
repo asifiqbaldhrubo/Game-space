@@ -1,5 +1,7 @@
 package com.dhrubo.gameengine.ui
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -16,8 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-val Cyan = Color(0xFF0A84FF)
-val Graphite = Color(0xFF05060A)
+val Cyan = Color(0xFF8B7CFF)
+val Graphite = Color(0xFF07060F)
 val Panel = Color(0xFF1C1C1E)
 val Dim = Color(0xFFAEAEB8)
 
@@ -40,7 +42,7 @@ fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = Column
     )
     val shape = RoundedCornerShape(26.dp)
     Column(
-        Modifier.fillMaxWidth().clip(shape)
+        Modifier.fillMaxWidth().animateContentSize(spring(0.8f, 380f)).clip(shape)
             .background(Brush.verticalGradient(listOf(Color(0x2BFFFFFF), Color(0x12FFFFFF))))
             .border(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x0FFFFFFF))), shape)
             .padding(16.dp),

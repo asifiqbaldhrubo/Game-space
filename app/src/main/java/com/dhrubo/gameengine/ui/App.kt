@@ -1,67 +1,110 @@
 package com.dhrubo.gameengine.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val PAGES = listOf("Home", "Sensi", "Library", "Monitor", "Network", "Touch Lab", "Overlay", "Settings")
+private val TABS = listOf("Aim", "Games", "Tools")
+private val TOOLS = listOf("Device status", "Monitor", "Network", "Touch Lab", "Overlay", "Settings")
 
 @Composable
 fun App(version: Int, launch: (String) -> Unit) = EngineTheme {
-    var page by rememberSaveable { mutableIntStateOf(0) }
-    BackHandler(page != 0) { page = 0 }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tool by rememberSaveable { mutableIntStateOf(-1) }
+    BackHandler(tab != 0 || tool >= 0) { if (tool >= 0) tool = -1 else tab = 0 }
     Surface(Modifier.fillMaxSize(), color = Graphite) {
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.linearGradient(listOf(Color(0xFF14224A), Color(0xFF07080F), Color(0xFF2A1440))),
-            ),
-        ) {
+        Box(Modifier.fillMaxSize().aurora()) {
             Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
-                Text(
-                    if (page == 0) "Game Engine" else PAGES[page], fontSize = 34.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 22.dp, top = 14.dp, bottom = 2.dp),
-                )
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    when (page) {
-                        0 -> DashboardScreen(version, launch) { page = 2 }
-                        1 -> SensiScreen(version, launch)
-                        2 -> LibraryScreen(launch)
-                        3 -> MonitorScreen()
-                        4 -> NetworkScreen()
-                        5 -> TouchLabScreen()
-                        6 -> OverlayScreen(version)
-                        else -> SettingsScreen(version)
+                // Each page has a number so that the animation knows which way to slide.
+                val page = if (tab == 2 && tool >= 0) 3 + tool else tab
+                AnimatedContent(
+                    targetState = page,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    transitionSpec = {
+                        val way = if (targetState > initialState) 1 else -1
+                        (slideInHorizontally(spring(0.85f, 320f)) { way * it / 4 } + fadeIn(tween(260)))
+                            .togetherWith(slideOutHorizontally(spring(0.9f, 320f)) { -way * it / 5 } + fadeOut(tween(160)))
+                    },
+                    label = "page",
+                ) { p ->
+                    Column(Modifier.fillMaxSize()) {
+                        Text(
+                            if (p < 3) TABS[p] else TOOLS[p - 3], fontSize = 34.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = 22.dp, top = 14.dp, bottom = 4.dp),
+                        )
+                        when (p) {
+                            0 -> SensiScreen(version, launch)
+                            1 -> LibraryScreen(launch)
+                            2 -> ToolList { tool = it }
+                            3 -> DashboardScreen(version, launch) { tool = -1; tab = 1 }
+                            4 -> MonitorScreen()
+                            5 -> NetworkScreen()
+                            6 -> TouchLabScreen()
+                            7 -> OverlayScreen(version)
+                            else -> SettingsScreen(version)
+                        }
                     }
                 }
-                Row(
-                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().clip(CircleShape)
-                        .background(Color(0x26FFFFFF)).border(1.dp, Color(0x40FFFFFF), CircleShape)
-                        .horizontalScroll(rememberScrollState()).padding(5.dp),
+                TabBar(tab) { tab = it; tool = -1 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToolList(open: (Int) -> Unit) = Column(
+    Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+) {
+    TOOLS.forEachIndexed { i, name ->
+        Row(
+            Modifier.fillMaxWidth().clip(CircleShape).background(Color(0x1CFFFFFF)).clickable { open(i) }
+                .padding(horizontal = 22.dp, vertical = 18.dp),
+            Arrangement.SpaceBetween,
+        ) {
+            Text(name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("›", color = Dim, fontSize = 18.sp)
+        }
+    }
+}
+
+@Composable
+private fun TabBar(selected: Int, pick: (Int) -> Unit) {
+    BoxWithConstraints(
+        Modifier.padding(horizontal = 24.dp, vertical = 10.dp).fillMaxWidth().clip(CircleShape)
+            .background(Color(0x24FFFFFF)).border(1.dp, Color(0x38FFFFFF), CircleShape).padding(5.dp),
+    ) {
+        val width = maxWidth / TABS.size
+        val x by animateDpAsState(width * selected, spring(dampingRatio = 0.7f, stiffness = 380f), label = "tab")
+        Box(Modifier.offset(x = x).width(width).height(46.dp).clip(CircleShape)
+            .background(Brush.linearGradient(listOf(Violet, Aqua.copy(alpha = 0.85f)))))
+        Row {
+            TABS.forEachIndexed { i, name ->
+                Box(
+                    Modifier.width(width).height(46.dp)
+                        .clickable(remember { MutableInteractionSource() }, null) { pick(i) },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    PAGES.forEachIndexed { i, name ->
-                        Text(
-                            name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                            color = if (page == i) Color.White else Dim,
-                            modifier = Modifier.clip(CircleShape)
-                                .background(if (page == i) Cyan else Color.Transparent)
-                                .clickable { page = i }.padding(horizontal = 16.dp, vertical = 11.dp),
-                        )
-                    }
+                    Text(name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (selected == i) Color.White else Dim)
                 }
             }
         }
