@@ -4,6 +4,9 @@ mkdir -p shots
 adb install -g DhruboGameEngine.apk || exit 1
 adb logcat -c
 fail=0
+adb shell am start -W -n com.dhrubo.gameengine/.MainActivity
+sleep 1
+adb exec-out screencap -p > shots/intro.png
 for tab in 0 1 2; do
   adb shell am force-stop com.dhrubo.gameengine
   adb shell am start -W -n com.dhrubo.gameengine/.MainActivity --ei tab $tab

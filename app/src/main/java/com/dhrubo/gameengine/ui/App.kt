@@ -32,6 +32,7 @@ private val TOOLS = listOf("Device status", "Monitor", "Network", "Touch Lab", "
 fun App(version: Int, launch: (String) -> Unit, start: Int = 0) = EngineTheme {
     var tab by rememberSaveable { mutableIntStateOf(start) }
     var updateAsked by remember { mutableIntStateOf(0) }
+    var opening by rememberSaveable { mutableStateOf(true) }
     var tool by rememberSaveable { mutableIntStateOf(-1) }
     BackHandler(tab != 0 || tool >= 0) { if (tool >= 0) tool = -1 else tab = 0 }
     Surface(Modifier.fillMaxSize(), color = Graphite) {
@@ -80,7 +81,10 @@ fun App(version: Int, launch: (String) -> Unit, start: Int = 0) = EngineTheme {
                 }
                 TabBar(tab) { tab = it; tool = -1 }
             }
-            UpdatePrompt(version, updateAsked)
+            AnimatedVisibility(opening, enter = EnterTransition.None, exit = fadeOut(tween(450)) + scaleOut(tween(450), targetScale = 1.15f)) {
+                Intro { opening = false }
+            }
+            if (!opening) UpdatePrompt(version, updateAsked)
         }
     }
 }

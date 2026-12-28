@@ -1,0 +1,7 @@
+<resources>
+    <!-- Dark from the first frame, so there is no flash before the opening animation. -->
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+    </style>
+    <color name="night">#07060F</color>
+</resources>
