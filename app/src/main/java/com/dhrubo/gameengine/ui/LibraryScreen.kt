@@ -161,5 +161,5 @@ private fun ProfileSheet(game: Game, onRemove: () -> Unit, close: () -> Unit) {
 fun Toggle(label: String, on: Boolean, change: (Boolean) -> Unit) =
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
-        Switch(on, change)
+        GlassSwitch(on, change, label)
     }

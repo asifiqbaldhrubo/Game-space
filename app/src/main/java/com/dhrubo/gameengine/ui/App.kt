@@ -1,6 +1,17 @@
 package com.dhrubo.gameengine.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build as FilledBuild
+import androidx.compose.material.icons.filled.GpsFixed
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.GpsFixed
+import androidx.compose.material.icons.outlined.SportsEsports
+import com.dhrubo.gameengine.glass.LiquidItem
+import com.dhrubo.gameengine.glass.LiquidTabBar
+import com.dhrubo.gameengine.glass.glassBackdrop
+import com.dhrubo.gameengine.glass.rememberGlassBackdrop
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -28,6 +39,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val TABS = listOf("Aim", "Games", "Tools")
+private val PLACES = listOf(
+    LiquidItem("Aim", Icons.Outlined.GpsFixed, Icons.Filled.GpsFixed),
+    LiquidItem("Games", Icons.Outlined.SportsEsports, Icons.Filled.SportsEsports),
+    LiquidItem("Tools", Icons.Outlined.Build, Icons.Filled.FilledBuild),
+)
 private val TOOLS = listOf("Device status", "Monitor", "Network", "Touch Lab", "Overlay", "Settings")
 
 @Composable
@@ -40,9 +56,12 @@ fun App(version: Int, launch: (String) -> Unit, start: Int = 0) = EngineTheme {
     BackHandler(tab != 0 || tool >= 0) { if (tool >= 0) tool = -1 else tab = 0 }
     Surface(Modifier.fillMaxSize(), color = Graphite) {
         Box(Modifier.fillMaxSize()) {
+            // What the glass bar bends and blurs: the background and the page.
+            val backdrop = rememberGlassBackdrop()
+            Box(Modifier.fillMaxSize().glassBackdrop(backdrop, Graphite)) {
             FlowBackground(Modifier.matchParentSize())
             // safeDrawing also keeps clear of the camera cutout and the keyboard.
-            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = 84.dp)) {
                 // Each page has a number so that the animation knows which way to slide.
                 val page = if (tab == 2 && tool >= 0) 3 + tool else tab
                 AnimatedContent(
@@ -83,8 +102,15 @@ fun App(version: Int, launch: (String) -> Unit, start: Int = 0) = EngineTheme {
                         }
                     }
                 }
-                TabBar(tab) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); tab = it; tool = -1 }
             }
+            }
+            LiquidTabBar(
+                PLACES, tab,
+                { haptics.performHapticFeedback(HapticFeedbackType.LongPress); tab = it; tool = -1 },
+                backdrop,
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 10.dp).fillMaxWidth(),
+            )
             AnimatedVisibility(opening, enter = EnterTransition.None, exit = fadeOut(tween(450)) + scaleOut(tween(450), targetScale = 1.15f)) {
                 Intro { opening = false }
             }
@@ -110,27 +136,4 @@ private fun ToolList(open: (Int) -> Unit, update: () -> Unit) = Column(
     }
     LiquidButton("Check for updates", onClick = update)
     Text("Version ${BuildConfig.VERSION_NAME}", color = Dim, fontSize = 13.sp)
-}
-
-@Composable
-private fun TabBar(selected: Int, pick: (Int) -> Unit) {
-    BoxWithConstraints(
-        Modifier.padding(horizontal = 24.dp, vertical = 10.dp).fillMaxWidth().glass(CircleShape).padding(5.dp),
-    ) {
-        val width = maxWidth / TABS.size
-        val x by animateDpAsState(width * selected, spring(dampingRatio = 0.7f, stiffness = 380f), label = "tab")
-        Box(Modifier.offset(x = x).width(width).height(46.dp).clip(CircleShape)
-            .background(Brush.linearGradient(listOf(Violet.copy(alpha = 0.75f), Aqua.copy(alpha = 0.55f)))))
-        Row {
-            TABS.forEachIndexed { i, name ->
-                Box(
-                    Modifier.width(width).height(46.dp)
-                        .clickable(remember { MutableInteractionSource() }, null) { pick(i) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (selected == i) Color.White else Dim)
-                }
-            }
-        }
-    }
 }

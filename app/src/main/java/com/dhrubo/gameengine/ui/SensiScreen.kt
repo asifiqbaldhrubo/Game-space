@@ -160,7 +160,7 @@ fun SensiScreen(version: Int, launch: (String) -> Unit) {
                         SensiEngine.NAMES.forEachIndexed { i, name ->
                             fun change(v: Int) = keep(values.toMutableList().also { it[i] = v.coerceIn(0, 200) })
                             Text("$name: ${values[i]}", fontSize = 13.sp)
-                            Slider(values[i].toFloat(), { change(it.roundToInt()) }, valueRange = 0f..200f)
+                            GlassSlider(values[i].toFloat(), { change(it.roundToInt()) }, name, range = 0f..200f)
                         }
                     }
                 }

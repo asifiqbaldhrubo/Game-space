@@ -84,9 +84,9 @@ fun HudSetup(uri: Uri, device: Device, close: () -> Unit) {
                 }
             }
             Text("Ring size: match the button's edge", color = Dim, fontSize = 12.sp)
-            Slider(d, { d = it }, valueRange = original.height * 0.05f..original.height * 0.4f)
+            GlassSlider(d, { d = it }, "Ring size", range = original.height * 0.05f..original.height * 0.4f)
             Text("Size the game shows for this button: $hud%", fontSize = 13.sp)
-            Slider(hud.toFloat(), { hud = it.roundToInt() }, valueRange = 20f..100f)
+            GlassSlider(hud.toFloat(), { hud = it.roundToInt() }, "Button size", range = 20f..100f)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GlassButton("Cancel", Modifier.weight(1f), close)
                 GlassButton("Save my button", Modifier.weight(1f)) {
