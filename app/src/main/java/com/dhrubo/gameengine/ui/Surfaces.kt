@@ -33,6 +33,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.dhrubo.gameengine.glass.liquidTouch
 
+/** Lets a swipe row give the card inside it its own shape. */
+val LocalRowShape = androidx.compose.runtime.compositionLocalOf<Shape?> { null }
+
 /**
  * A rectangle whose corners ease into its sides (a squircle). A plain rounded corner jumps from
  * straight to curved; this one starts bending earlier, over about half as much again as [radius].
