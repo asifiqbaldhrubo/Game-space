@@ -20,7 +20,13 @@ android {
     }
     // A release build runs far smoother than a debug one. It keeps the same key so it installs over.
     buildTypes {
-        release { signingConfig = signingConfigs.getByName("debug") }
+        release {
+            signingConfig = signingConfigs.getByName("debug")
+            // R8 removes unused code and resources: a smaller, faster app.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
     lint { checkReleaseBuilds = false }
     buildFeatures { compose = true; buildConfig = true }

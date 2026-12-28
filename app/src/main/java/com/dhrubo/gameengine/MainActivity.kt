@@ -5,6 +5,8 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,6 +28,11 @@ class MainActivity : ComponentActivity() {
     private val answered = Shizuku.OnRequestPermissionResultListener { _, _ -> runOnUiThread { version++ } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Draw behind the status and navigation bars, with light icons on the dark background.
+        enableEdgeToEdge(
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
         Shizuku.addBinderReceivedListenerSticky(arrived)
         Shizuku.addBinderDeadListener(died)

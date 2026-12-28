@@ -20,6 +20,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import com.dhrubo.gameengine.BuildConfig
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,11 +36,13 @@ fun App(version: Int, launch: (String) -> Unit, start: Int = 0) = EngineTheme {
     var updateAsked by remember { mutableIntStateOf(0) }
     var opening by rememberSaveable { mutableStateOf(true) }
     var tool by rememberSaveable { mutableIntStateOf(-1) }
+    val haptics = LocalHapticFeedback.current
     BackHandler(tab != 0 || tool >= 0) { if (tool >= 0) tool = -1 else tab = 0 }
     Surface(Modifier.fillMaxSize(), color = Graphite) {
         Box(Modifier.fillMaxSize()) {
             FlowBackground(Modifier.matchParentSize())
-            Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
+            // safeDrawing also keeps clear of the camera cutout and the keyboard.
+            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
                 // Each page has a number so that the animation knows which way to slide.
                 val page = if (tab == 2 && tool >= 0) 3 + tool else tab
                 AnimatedContent(
@@ -79,7 +83,7 @@ fun App(version: Int, launch: (String) -> Unit, start: Int = 0) = EngineTheme {
                         }
                     }
                 }
-                TabBar(tab) { tab = it; tool = -1 }
+                TabBar(tab) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); tab = it; tool = -1 }
             }
             AnimatedVisibility(opening, enter = EnterTransition.None, exit = fadeOut(tween(450)) + scaleOut(tween(450), targetScale = 1.15f)) {
                 Intro { opening = false }
