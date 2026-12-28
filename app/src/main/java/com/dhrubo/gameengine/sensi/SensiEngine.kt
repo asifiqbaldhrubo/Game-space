@@ -67,13 +67,14 @@ object SensiEngine {
      * Headshot values on the 0-200 scale. The player's own values are the best start when given,
      * otherwise a public-guide baseline; what their matches taught is added on top.
      */
-    fun generate(d: Device, near: Int, scope: Int, own: List<Int>?, hudSize: Int): Result {
+    fun generate(d: Device, near: Int, scope: Int, own: List<Int>?, hudSize: Int, fit: Int = 0): Result {
         val tune = listOf(near, near, scope, scope, 0, 0)
         val values = (own ?: baseline(d)).mapIndexed { i, v -> (v + tune[i]).coerceIn(0, 200) }
 
         // Smaller screens get a slightly larger button. A measured button stays close to what the thumb knows.
         val size = if (hudSize > 0) hudSize.coerceIn(45, 60)
         else (50 * (6.5 / d.inches.coerceIn(5.0, 8.0)) - 2).roundToInt().coerceIn(35, 70)
-        return Result(values, size, 27f, 22f)
+        // The player's thumb has the last word on size.
+        return Result(values, (size + fit).coerceIn(35, 70), 27f, 22f)
     }
 }

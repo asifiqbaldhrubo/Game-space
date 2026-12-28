@@ -68,7 +68,8 @@ fun SensiScreen(version: Int, launch: (String) -> Unit) {
     var liquid by remember { mutableIntStateOf(prefs.getInt("sensi.color", 0).coerceIn(0, LIQUIDS.lastIndex)) }
     val device = remember(version, ready) { SensiEngine.scan(context) }
     val allowed = remember(version) { PermissionManager.overlay(context) }
-    val result = SensiEngine.generate(device, near.offset, scope.offset, own, hudSize)
+    var fit by remember { mutableIntStateOf(Coach.fit(context)) }
+    val result = SensiEngine.generate(device, near.offset, scope.offset, own, hudSize, fit)
 
     LaunchedEffect(scanning) {
         if (!scanning) return@LaunchedEffect
@@ -122,21 +123,12 @@ fun SensiScreen(version: Int, launch: (String) -> Unit) {
                     }
                 }
 
-                Section("After your match") {
-                    Text("Where did your drag shots go? Each answer tunes the next values.", color = Dim, fontSize = 13.sp)
-                    fun answer(range: String, a: Int) {
-                        Coach.report(context, range, a)
+                Section("Headshot Lab") {
+                    HeadshotLab { range, answer ->
+                        Coach.report(context, range, answer)
                         near = Coach.state(context, Coach.NEAR)
                         scope = Coach.state(context, Coach.SCOPE)
                         Toast.makeText(context, "Saved. Values updated.", Toast.LENGTH_SHORT).show()
-                    }
-                    listOf("Close range" to Coach.NEAR, "Scoped (2x, 4x)" to Coach.SCOPE).forEach { (title, range) ->
-                        Text(title, fontWeight = FontWeight.SemiBold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GlassButton("Too high", Modifier.weight(1f)) { answer(range, Coach.HIGH) }
-                            GlassButton("Headshot", Modifier.weight(1f)) { answer(range, Coach.GOOD) }
-                            GlassButton("Too low", Modifier.weight(1f)) { answer(range, Coach.LOW) }
-                        }
                     }
                     val logged = near.matches + scope.matches
                     if (logged > 0) {
@@ -180,6 +172,12 @@ fun SensiScreen(version: Int, launch: (String) -> Unit) {
                     )
                     GlassButton(if (hudSize > 0) "Measure again" else "Pick my HUD screenshot", Modifier.fillMaxWidth()) {
                         picker.launch("image/*")
+                    }
+                    Text("How does the button feel?", fontSize = 13.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        fun resize(by: Int) { Coach.resize(context, by); fit = Coach.fit(context) }
+                        GlassButton("No room to drag", Modifier.weight(1f)) { resize(-2) }
+                        GlassButton("I miss the button", Modifier.weight(1f)) { resize(2) }
                     }
                     val colors = listOf(LIQUIDS[liquid].first, LIQUIDS[liquid].second)
                     if (!allowed) {

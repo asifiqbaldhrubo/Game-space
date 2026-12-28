@@ -34,6 +34,12 @@ object Coach {
             .apply()
     }
 
+    /** Fire button change from how it feels under the thumb, in game percent. */
+    fun fit(c: Context) = Boost.prefs(c).getInt("fire.fit", 0)
+
+    fun resize(c: Context, by: Int) =
+        Boost.prefs(c).edit().putInt("fire.fit", (fit(c) + by).coerceIn(-10, 10)).apply()
+
     fun reset(c: Context) {
         val p = Boost.prefs(c)
         p.edit().also { e -> p.all.keys.filter { it.startsWith("coach.") }.forEach { e.remove(it) } }.apply()
