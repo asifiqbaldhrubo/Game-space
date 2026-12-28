@@ -1,5 +1,7 @@
 package com.dhrubo.gameengine.ui
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
 import androidx.compose.animation.core.*
@@ -36,11 +38,15 @@ fun GameIcon(icon: Drawable, size: Int = 48) = AndroidView(
     modifier = Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)),
 )
 
+private var cached: List<Game> = emptyList()
+
 @Composable
 fun LibraryScreen(launch: (String) -> Unit) {
     val context = LocalContext.current
     val repo = remember { GameRepository(context) }
-    var games by remember { mutableStateOf(repo.games()) }
+    // Loading icons is slow, so show the last list at once and refresh it off the main thread.
+    var games by remember { mutableStateOf(cached) }
+    LaunchedEffect(Unit) { games = withContext(Dispatchers.IO) { repo.games() }.also { cached = it } }
     var editing by remember { mutableStateOf<Game?>(null) }
     var adding by remember { mutableStateOf(false) }
     val float = rememberInfiniteTransition(label = "float").animateFloat(
@@ -52,8 +58,7 @@ fun LibraryScreen(launch: (String) -> Unit) {
             val shape = RoundedCornerShape(30.dp)
             Column(
                 Modifier.padding(top = if (i == 0) 8.dp else 0.dp).flipIn(i).tilt3d(9f).fillMaxWidth().clip(shape)
-                    .background(Brush.linearGradient(listOf(Color(0xE63A2466), Color(0xD9141A36), Color(0xE65A2418))))
-                    .border(1.dp, Brush.linearGradient(listOf(Color(0x88FFFFFF), Color(0x11FFFFFF), Color(0x66FF8A3D))), shape)
+                    .glass(shape)
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -71,7 +76,7 @@ fun LibraryScreen(launch: (String) -> Unit) {
                         if (game.favourite) "★" else "☆", fontSize = 26.sp, color = Color(0xFFFFD166),
                         modifier = Modifier.clip(CircleShape).clickable {
                             repo.favourite(game.pkg, !game.favourite)
-                            games = repo.games()
+                            games = repo.games().also { cached = it }
                         }.padding(8.dp),
                     )
                 }
@@ -90,7 +95,7 @@ fun LibraryScreen(launch: (String) -> Unit) {
     editing?.let { game ->
         ProfileSheet(game, onRemove = {
             repo.remove(game.pkg)
-            games = repo.games()
+            games = repo.games().also { cached = it }
             editing = null
         }) { editing = null }
     }
@@ -109,7 +114,7 @@ fun LibraryScreen(launch: (String) -> Unit) {
                         items(apps.filter { it.second.contains(query, true) }, key = { it.first }) { app ->
                             Text(app.second, Modifier.fillMaxWidth().clickable {
                                 repo.add(app.first)
-                                games = repo.games()
+                                games = repo.games().also { cached = it }
                                 adding = false
                             }.padding(vertical = 12.dp))
                         }
@@ -132,7 +137,7 @@ private fun ProfileSheet(game: Game, onRemove: () -> Unit, close: () -> Unit) {
     }
     val rates = remember { listOf(0) + DisplayMonitor.rates(context) }
     val scales = listOf(60, 70, 80, 90, 100)
-    ModalBottomSheet(onDismissRequest = close, containerColor = Color(0xF5120F22)) {
+    ModalBottomSheet(onDismissRequest = close, containerColor = Color(0xD9141024)) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

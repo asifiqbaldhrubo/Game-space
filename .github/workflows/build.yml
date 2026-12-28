@@ -28,11 +28,11 @@ jobs:
           [ -f ~/signing/app.keystore ] || keytool -genkeypair -keystore ~/signing/app.keystore \
             -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
             -validity 10000 -dname "CN=Dhrubo Game Engine"
-      - run: gradle assembleDebug
+      - run: gradle assembleRelease
         env:
           KEYSTORE: /home/runner/signing/app.keystore
           BUILD_NUMBER: ${{ github.run_number }}
-      - run: cp app/build/outputs/apk/debug/app-debug.apk DhruboGameEngine.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk DhruboGameEngine.apk
       # Only a build that opens and shows every page is offered as an update.
       - name: Check the update can install over the last release
         run: |

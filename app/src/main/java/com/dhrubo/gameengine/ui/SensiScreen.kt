@@ -1,5 +1,6 @@
 package com.dhrubo.gameengine.ui
 
+import kotlinx.coroutines.launch
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -213,7 +214,7 @@ fun SensiScreen(version: Int, launch: (String) -> Unit) {
 @Composable
 private fun Tile(label: String, value: Int, unit: String, modifier: Modifier) {
     val shown by animateIntAsState(value, tween(700), label = label)
-    Column(modifier.tilt3d(12f).clip(RoundedCornerShape(20.dp)).background(Color(0x17FFFFFF)).padding(14.dp)) {
+    Column(modifier.glass(RoundedCornerShape(22.dp)).padding(14.dp)) {
         Text(label, color = Dim, fontSize = 12.sp)
         Text("$shown$unit", fontSize = 30.sp, fontWeight = FontWeight.Bold)
     }
@@ -222,10 +223,22 @@ private fun Tile(label: String, value: Int, unit: String, modifier: Modifier) {
 @Composable
 private fun DpiCard(version: Int, shortSide: Int) {
     val context = LocalContext.current
-    val tick = ticker(1000)
+    val scope = rememberCoroutineScope()
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var changes by remember { mutableIntStateOf(0) }
     var density by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    LaunchedEffect(version, tick) { density = withContext(Dispatchers.IO) { if (Shell.ready()) Dpi.read() else null } }
-    val left = (Dpi.pending(context) - System.currentTimeMillis()).let { if (it > 0) it / 1000 + 1 else 0 }
+    LaunchedEffect(version, changes) { delay(300); density = withContext(Dispatchers.IO) { if (Shell.ready()) Dpi.read() else null } }
+    val until = Dpi.pending(context)
+    LaunchedEffect(changes) {
+        while (Dpi.pending(context) > System.currentTimeMillis()) {
+            now = System.currentTimeMillis()
+            delay(500)
+        }
+        now = System.currentTimeMillis()
+        delay(900)
+        density = withContext(Dispatchers.IO) { if (Shell.ready()) Dpi.read() else null }
+    }
+    val left = (until - now).let { if (it > 0) it / 1000 + 1 else 0 }
 
     Section("Screen DPI") {
         val d = density
@@ -240,12 +253,12 @@ private fun DpiCard(version: Int, shortSide: Int) {
         Metric("Now", "${d.second}")
         Metric("Suggested", "$best")
         if (left > 0) {
-            LiquidButton("Keep this DPI (${left}s)") { Dpi.keep(context) }
-            GlassButton("Undo", Modifier.fillMaxWidth()) { Dpi.revert(context) }
+            LiquidButton("Keep this DPI (${left}s)") { Dpi.keep(context); changes++ }
+            GlassButton("Undo", Modifier.fillMaxWidth()) { Dpi.revert(context); changes++ }
         } else {
             Text("Its effect on aim varies. It undoes itself after 15 seconds unless you keep it.", color = Dim, fontSize = 13.sp)
-            if (d.second != best) LiquidButton("Try $best DPI") { Dpi.apply(context, best) }
-            if (d.second != d.first) GlassButton("Back to ${d.first}", Modifier.fillMaxWidth()) { Dpi.reset(context) }
+            if (d.second != best) LiquidButton("Try $best DPI") { Dpi.apply(context, best); scope.launch { delay(600); changes++ } }
+            if (d.second != d.first) GlassButton("Back to ${d.first}", Modifier.fillMaxWidth()) { Dpi.reset(context); changes++ }
         }
     }
 }

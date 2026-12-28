@@ -1,5 +1,6 @@
 package com.dhrubo.gameengine.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,9 +38,10 @@ fun LiquidButton(label: String, modifier: Modifier = Modifier, colors: List<Colo
         modifier.fillMaxWidth().height(56.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape)
             .drawBehind {
                 val start = -size.width * flow.value
-                drawRect(Brush.linearGradient(colors + colors.first(), Offset(start, 0f), Offset(start + size.width * 2, size.height)))
+                drawRect(Brush.linearGradient(colors + colors.first(), Offset(start, 0f), Offset(start + size.width * 2, size.height)), alpha = 0.78f)
                 drawRect(Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color.Transparent), endY = size.height * 0.55f))
             }
+            .border(1.dp, Brush.verticalGradient(listOf(Color(0xB3FFFFFF), Color(0x26FFFFFF))), CircleShape)
             .clickable(source, null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
@@ -48,7 +50,7 @@ fun LiquidButton(label: String, modifier: Modifier = Modifier, colors: List<Colo
 /** Small glass pill for secondary actions. */
 @Composable
 fun GlassButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
-    modifier.clip(CircleShape).background(Color(0x22FFFFFF)).clickable(onClick = onClick)
+    modifier.glass(CircleShape).clickable(onClick = onClick)
         .padding(horizontal = 14.dp, vertical = 13.dp),
     contentAlignment = Alignment.Center,
 ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }

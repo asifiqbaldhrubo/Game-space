@@ -35,7 +35,8 @@ fun App(version: Int, launch: (String) -> Unit, start: Int = 0) = EngineTheme {
     var tool by rememberSaveable { mutableIntStateOf(-1) }
     BackHandler(tab != 0 || tool >= 0) { if (tool >= 0) tool = -1 else tab = 0 }
     Surface(Modifier.fillMaxSize(), color = Graphite) {
-        Box(Modifier.fillMaxSize().battleScene()) {
+        Box(Modifier.fillMaxSize()) {
+            FlowBackground(Modifier.matchParentSize())
             Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
                 // Each page has a number so that the animation knows which way to slide.
                 val page = if (tab == 2 && tool >= 0) 3 + tool else tab
@@ -51,9 +52,9 @@ fun App(version: Int, launch: (String) -> Unit, start: Int = 0) = EngineTheme {
                 ) { p ->
                     val angle by transition.animateFloat({ spring(0.8f, 260f) }, label = "turn") {
                         when (it) {
-                            EnterExitState.PreEnter -> 24f
+                            EnterExitState.PreEnter -> 10f
                             EnterExitState.Visible -> 0f
-                            EnterExitState.PostExit -> -24f
+                            EnterExitState.PostExit -> -10f
                         }
                     }
                     Column(Modifier.fillMaxSize().graphicsLayer {
@@ -91,7 +92,7 @@ private fun ToolList(open: (Int) -> Unit, update: () -> Unit) = Column(
 ) {
     TOOLS.forEachIndexed { i, name ->
         Row(
-            Modifier.flipIn(i).tilt3d().fillMaxWidth().clip(CircleShape).background(Color(0xB31A1630)).clickable { open(i) }
+            Modifier.flipIn(i).fillMaxWidth().glass(CircleShape).clickable { open(i) }
                 .padding(horizontal = 22.dp, vertical = 18.dp),
             Arrangement.SpaceBetween,
         ) {
@@ -106,13 +107,12 @@ private fun ToolList(open: (Int) -> Unit, update: () -> Unit) = Column(
 @Composable
 private fun TabBar(selected: Int, pick: (Int) -> Unit) {
     BoxWithConstraints(
-        Modifier.padding(horizontal = 24.dp, vertical = 10.dp).fillMaxWidth().clip(CircleShape)
-            .background(Color(0x24FFFFFF)).border(1.dp, Color(0x38FFFFFF), CircleShape).padding(5.dp),
+        Modifier.padding(horizontal = 24.dp, vertical = 10.dp).fillMaxWidth().glass(CircleShape).padding(5.dp),
     ) {
         val width = maxWidth / TABS.size
         val x by animateDpAsState(width * selected, spring(dampingRatio = 0.7f, stiffness = 380f), label = "tab")
         Box(Modifier.offset(x = x).width(width).height(46.dp).clip(CircleShape)
-            .background(Brush.linearGradient(listOf(Violet, Aqua.copy(alpha = 0.85f)))))
+            .background(Brush.linearGradient(listOf(Violet.copy(alpha = 0.75f), Aqua.copy(alpha = 0.55f)))))
         Row {
             TABS.forEachIndexed { i, name ->
                 Box(

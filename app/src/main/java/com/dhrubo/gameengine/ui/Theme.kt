@@ -33,20 +33,15 @@ fun EngineTheme(content: @Composable () -> Unit) = MaterialTheme(
     content = content,
 )
 
-/** Frosted card: translucent fill with a bright top rim. */
+/** Clear glass card. */
 @Composable
 fun Section(title: String, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth()) {
     Text(
         title, color = Color(0xFFF5F5F7), fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(start = 6.dp, bottom = 7.dp),
     )
-    val shape = RoundedCornerShape(26.dp)
     Column(
-        Modifier.fillMaxWidth().tilt3d(3f).animateContentSize(spring(0.8f, 380f)).clip(shape)
-            .background(Color(0xB3120F22))
-            .background(Brush.verticalGradient(listOf(Color(0x2BFFFFFF), Color(0x12FFFFFF))))
-            .border(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x0FFFFFFF))), shape)
-            .padding(16.dp),
+        Modifier.fillMaxWidth().glass(RoundedCornerShape(28.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content,
     )
