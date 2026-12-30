@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎮 Dhrubo Game Engine
+<img src="docs/banner.svg" width="100%" alt="Dhrubo Game Engine">
 
 **Your Android gaming companion, in liquid glass.**
 

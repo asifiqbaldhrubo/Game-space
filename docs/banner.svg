@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Dhrubo Game Engine">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1446"/><stop offset="0.55" stop-color="#0b1020"/><stop offset="1" stop-color="#3a1230"/></linearGradient>
+<linearGradient id="w" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b7bff"/></linearGradient>
+</defs>
+<rect width="1200" height="300" rx="28" fill="url(#bg)"/>
+<path d="M0 225 C200 160 350 290 600 225 S1000 160 1200 215" fill="none" stroke="url(#w)" stroke-width="3" opacity="0.7"/>
+<path d="M0 250 C250 200 400 300 650 245 S1000 200 1200 250" fill="none" stroke="url(#w)" stroke-width="2" opacity="0.35"/>
+<rect x="150" y="55" width="900" height="150" rx="75" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.28"/>
+<g text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<text x="600" y="130" font-size="52" font-weight="700" fill="#ffffff">Dhrubo Game Engine</text>
+<text x="600" y="172" font-size="23" fill="#c7d2fe">Android gaming companion in liquid glass</text>
+</g>
+</svg>
