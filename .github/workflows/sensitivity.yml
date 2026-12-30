@@ -1,0 +1,57 @@
+name: Build Sensitivity Engine
+on:
+  push:
+    branches: [sensitivity-engine]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.4'
+      # This app's own key, separate from Game Engine's.
+      - uses: actions/cache@v4
+        with:
+          path: ~/sensi-signing
+          key: sensi-signing-v1
+      - run: |
+          mkdir -p ~/sensi-signing
+          [ -f ~/sensi-signing/app.keystore ] || keytool -genkeypair -keystore ~/sensi-signing/app.keystore \
+            -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=Dhrubo Sensitivity"
+      - run: gradle testReleaseUnitTest assembleRelease
+        env:
+          KEYSTORE: /home/runner/sensi-signing/app.keystore
+          BUILD_NUMBER: ${{ github.run_number }}
+      - run: cp app/build/outputs/apk/release/app-release.apk DhruboSensitivity.apk
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: sh .github/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots
+      # A pre-release, so Game Engine's "latest release" updater never sees it.
+      - name: Release
+        run: |
+          gh release create "sensitivity-v1.0.${{ github.run_number }}" DhruboSensitivity.apk --prerelease --latest=false \
+            --target "$GITHUB_SHA" --title "DHRUBO Sensitivity 1.0.${{ github.run_number }}" \
+            --notes "Separate app from Dhrubo Game Engine. Offline Free Fire MAX calibration."
+        env:
+          GH_TOKEN: ${{ github.token }}
