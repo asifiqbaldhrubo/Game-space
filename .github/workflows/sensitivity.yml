@@ -26,7 +26,7 @@ jobs:
           [ -f ~/sensi-signing/app.keystore ] || keytool -genkeypair -keystore ~/sensi-signing/app.keystore \
             -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
             -validity 10000 -dname "CN=Dhrubo Sensitivity"
-      - run: gradle testReleaseUnitTest assembleRelease
+      - run: gradle testDebugUnitTest assembleRelease
         env:
           KEYSTORE: /home/runner/sensi-signing/app.keystore
           BUILD_NUMBER: ${{ github.run_number }}
