@@ -124,22 +124,21 @@ fun SensiScreen(version: Int, launch: (String) -> Unit) {
                 }
 
                 Section("Headshot Lab") {
-                    HeadshotLab { range, answer ->
-                        Coach.report(context, range, answer)
-                        near = Coach.state(context, Coach.NEAR)
-                        scope = Coach.state(context, Coach.SCOPE)
-                        Toast.makeText(context, "Saved. Values updated.", Toast.LENGTH_SHORT).show()
-                    }
-                    val logged = near.matches + scope.matches
-                    if (logged > 0) {
-                        Text("$logged answers · ${near.headshots + scope.headshots} on target", color = Dim, fontSize = 13.sp)
-                        TextButton(onClick = {
+                    HeadshotLab(
+                        report = { range, answer ->
+                            Coach.report(context, range, answer)
+                            near = Coach.state(context, Coach.NEAR)
+                            scope = Coach.state(context, Coach.SCOPE)
+                        },
+                        forget = {
                             Coach.reset(context)
                             near = Coach.state(context, Coach.NEAR)
                             scope = Coach.state(context, Coach.SCOPE)
-                        }) { Text("Forget my matches") }
-                    }
+                        },
+                    )
                 }
+
+                Section("My game settings") { GameSettings() }
 
                 Section("Start from my settings") {
                     Text("For better accuracy, copy in the values you play with now.", color = Dim, fontSize = 13.sp)
