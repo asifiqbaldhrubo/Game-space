@@ -49,7 +49,7 @@ private val LIQUIDS = listOf(Violet to Aqua, Color(0xFFFF453A) to Color(0xFFFFB3
 fun SensiScreen(version: Int, launch: (String) -> Unit) {
     val context = LocalContext.current
     val prefs = Boost.prefs(context)
-    var ready by rememberSaveable { mutableStateOf(prefs.getBoolean("sensi.done", false)) }
+    var ready by rememberSaveable { mutableStateOf(prefs.getBoolean("sensi.done", true)) }
     var scanning by remember { mutableStateOf(false) }
     var step by remember { mutableIntStateOf(0) }
     var near by remember { mutableStateOf(Coach.state(context, Coach.NEAR)) }
